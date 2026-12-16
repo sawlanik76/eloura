@@ -1,0 +1,34 @@
+Make this real. Convert ALL Stitch screens (and every screen still to be added: Shop, Product Detail, Cart drawer, Checkout, Login/OTP, Account, Order Tracking, Wishlist, About, Contact, Blog) into a production-grade, full-stack e-commerce web app for "Malik Woollens" (handmade premium woolen wear). Keep the exact Stitch design: white theme, maroon #7B1E2B, beige #E8DCC8, gold #C9A24D, Playfair Display + Inter, mobile-first and fully responsive.
+=== ARCHITECTURE RULE (MOST IMPORTANT) ===
+1. The frontend is a THIN, DUMB UI. It contains ZERO business logic. It only renders data, collects input, and calls backend APIs.
+2. ALL logic lives on the server: pricing, discounts and coupon validation, tax/GST, shipping charges, stock checks, order creation, payment verification, order status changes, validation, authentication and authorization.
+3. The frontend must never calculate totals, never trust client-side prices, never hold secrets or API keys. Server recalculates everything from the database on each request.
+4. Use a Node.js + Express (TypeScript) backend in the same project, with a clean layered structure: routes -> controllers -> services -> repositories. Frontend talks to it only through /api/v1/*.
+5. Use a database (SQLite for the demo with Prisma ORM, schema portable to PostgreSQL). Provide seed data: 24 woolen products (sweaters, cardigans, shawls, mufflers, caps, socks, jackets, kids wear) with variants (size, colour), stock, images, prices in INR.
+6. All secrets via environment variables (.env.example provided). Never expose them to the client.
+=== BACKEND APIs (build and wire every one to the UI) ===
+Auth: POST /auth/send-otp, POST /auth/verify-otp (JWT in httpOnly cookie, refresh token), POST /auth/logout, GET /auth/me. Rate-limit OTP.
+Catalog: GET /products (search, filters: category, size, colour, price range, rating; sort; pagination), GET /products/:slug, GET /categories, GET /products/:id/related, GET /search/suggest.
+Cart (server-side cart, guest + logged-in, merged on login): GET /cart, POST /cart/items, PATCH /cart/items/:id, DELETE /cart/items/:id, POST /cart/coupon, DELETE /cart/coupon. Response returns fully computed totals (subtotal, discount, GST, shipping, free-shipping progress, grand total).
+Wishlist: GET/POST/DELETE /wishlist.
+Checkout and Orders: POST /checkout/validate (stock + address + pincode), POST /orders (server creates order, reserves stock, generates order number like MW-2026-000123), GET /orders, GET /orders/:id, POST /orders/:id/cancel, POST /orders/:id/return, GET /orders/:id/invoice (GST invoice PDF).
+Payments: POST /payments/create (Razorpay order, amount computed server-side), POST /payments/verify (verify Razorpay signature server-side), POST /payments/webhook (verify webhook signature, idempotent). COD flow with server-side COD confirmation step. Use a mock payment provider when keys are absent.
+Shipping: GET /shipping/pincode/:pin (serviceability + ETA), shipping provider service (Shiprocket/Delhivery adapter with mock), GET /orders/:id/tracking.
+Reviews: GET/POST /products/:id/reviews (only verified buyers, image upload to server storage).
+Engagement/CRM: POST /leads (welcome popup email/WhatsApp capture, deduped), GET /offers/active (server decides which popup/banner/countdown to show), POST /newsletter, abandoned-cart job (cron every 30 min marks carts, queues WhatsApp/email reminders), loyalty points (earn on delivered orders, redeem at checkout, all server-side), POST /contact, POST /custom-order-inquiry.
+Notifications: service layer for WhatsApp/Email/SMS with templates for order placed, packed, shipped, out for delivery, delivered, abandoned cart. Mock adapters logging to console if no keys.
+=== ADMIN PANEL (/admin, role-based: owner, staff) ===
+Dashboard (sales today, pending orders, low stock, top products), Orders (filter, status update with allowed-transition rules enforced on server: Placed -> Confirmed -> Packed -> Shipped -> Out for delivery -> Delivered, plus Cancelled/Returned/Refunded), Products and Variants CRUD with image upload, Inventory with low-stock alerts and bulk CSV import, Customers (CRM profile, lifetime value, segments: new/repeat/VIP/inactive), Coupons CRUD, Banners and Popups manager, Reviews moderation, Reports (sales, GST, returns) with CSV export. All admin endpoints under /api/v1/admin/* with RBAC middleware.
+=== UI BEHAVIOUR (display only, data from APIs) ===
+- Popups: welcome offer after 5s (first visit only), exit-intent on desktop and scroll-up on mobile, winter-sale countdown bar, "only N left" nudge, abandoned-cart reminder bar, floating WhatsApp button. Whether and what to show is decided by GET /offers/active; the UI only renders the response.
+- Sticky bottom nav on mobile, slide-in cart drawer, sticky Add-to-Cart bar on product page, image zoom and swipe gallery, size chart modal, pincode checker, order timeline on tracking page.
+- Proper loading skeletons, empty states, error states, toast messages, form validation messages coming from server error responses.
+- Accessibility: semantic HTML, alt text, focus states, 48px touch targets. SEO: meta tags, Open Graph, sitemap, product JSON-LD.
+=== SECURITY AND QUALITY ===
+Input validation with zod on every endpoint, helmet, CORS allow-list, rate limiting, CSRF protection for cookie auth, password-less OTP with expiry and attempt limits, parameterized queries via Prisma, server-side price and stock re-check at order time inside a DB transaction, idempotency keys on order and payment endpoints, structured error format {code, message, details}, audit log for admin actions.
+=== VERIFY BEFORE FINISHING ===
+1. List every screen and confirm each is routed and connected to real API calls.
+2. Check every API in a table: endpoint, method, auth required, used by which screen.
+3. Confirm no pricing, discount, tax, stock or status logic exists in frontend code.
+4. Run a full demo flow: browse -> add to cart -> coupon -> checkout -> mock payment -> order created -> admin marks shipped -> customer sees tracking.
+5. Provide README with setup steps, .env.example, API docs (OpenAPI), and deployment notes. You can hotlink images from the html

@@ -1,0 +1,6 @@
+{
+  "name": "Malik Woollens",
+  "description": "Handmade pure Himalayan wool garments since 1978 — sweaters, cardigans, shawls, mufflers, jackets, and heirloom woolens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

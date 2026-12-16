@@ -1,0 +1,504 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Malik Woollens</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#7B1E2B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEDEC',
+        'on-primary-container': '#40000C',
+        'secondary': '#E8DCC8',
+        'on-secondary': '#2B2B2B',
+        'secondary-container': '#FCEFDB',
+        'on-secondary-container': '#201B0F',
+        'accent': '#C9A24D',
+        'on-accent': '#261A00',
+        'surface': '#FFFFFF',
+        'on-surface': '#2B2B2B',
+        'surface-warm': '#FAF7F2',
+        'surface-container-low': '#FAF7F2',
+        'surface-container': '#F5EFE6',
+        'surface-container-high': '#E8DCC8',
+        'on-surface-variant': '#564242',
+        'outline': '#837373',
+        'outline-variant': '#E2D7C5',
+        'charcoal': '#2B2B2B',
+        'on-charcoal': '#FFFFFF',
+        'whatsapp': '#1F7A4C',
+        'on-whatsapp': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'success': '#1F7A4C',
+        'on-success': '#FFFFFF',
+        'status-placed-bg': '#EFF6FF',
+        'on-status-placed': '#1D4ED8',
+        'status-confirmed-bg': '#FFFBEB',
+        'on-status-confirmed': '#B45309',
+        'status-packed-bg': '#F5F3FF',
+        'on-status-packed': '#6D28D9',
+        'status-shipped-bg': '#F0FDFA',
+        'on-status-shipped': '#0F766E',
+        'status-delivered-bg': '#ECFDF5',
+        'on-status-delivered': '#15803D',
+        'status-cancelled-bg': '#FEF2F2',
+        'on-status-cancelled': '#B91C1C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-warm text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="admin-sidebar" class="w-64 shrink-0 bg-surface border-r border-outline-variant flex flex-col justify-between transition-all duration-state-change">
+      <div class="flex flex-col">
+        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2">
+          <div class="sidebar-label flex flex-col">
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-primary leading-none">Malik Woollens</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant mt-1">Operations &amp; Admin</span>
+          </div>
+          <button type="button" onclick="toggleSidebar()" aria-label="Collapse sidebar" class="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-md text-on-surface-variant hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px]">menu_open</span>
+          </button>
+        </div>
+
+        <nav aria-label="Admin Navigation" class="p-3 flex flex-col gap-1">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label font-label text-label-lg">Dashboard</span>
+          </a>
+          <a href="../admin-orders/AdminOrderManagement.html" class="flex items-center justify-between gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">receipt_long</span>
+              <span class="sidebar-label font-label text-label-lg">Orders</span>
+            </span>
+            <span class="sidebar-label px-2 py-0.5 rounded-full bg-status-placed-bg text-on-status-placed font-label text-label-sm tabular-nums">11</span>
+          </a>
+          <a href="../admin-packing-queue/AdminPackingQueue.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">inventory_2</span>
+            <span class="sidebar-label font-label text-label-lg">Packing Queue</span>
+          </a>
+          <a href="#barcodes" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">qr_code_2</span>
+            <span class="sidebar-label font-label text-label-lg">Barcode &amp; QR</span>
+          </a>
+          <a href="#inventory" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">warehouse</span>
+            <span class="sidebar-label font-label text-label-lg">Inventory &amp; Wool</span>
+          </a>
+          <a href="#products" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">checkroom</span>
+            <span class="sidebar-label font-label text-label-lg">Products</span>
+          </a>
+          <a href="#hrms" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">badge</span>
+            <span class="sidebar-label font-label text-label-lg">HRMS &amp; Staff</span>
+          </a>
+          <a href="#customers" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">group</span>
+            <span class="sidebar-label font-label text-label-lg">Customers CRM</span>
+          </a>
+          <a href="#shipping" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">local_shipping</span>
+            <span class="sidebar-label font-label text-label-lg">Shipping &amp; Returns</span>
+          </a>
+          <a href="#reports" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">bar_chart</span>
+            <span class="sidebar-label font-label text-label-lg">Reports</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-on-surface hover:bg-surface-warm">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label font-label text-label-lg">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-outline-variant sidebar-label">
+        <div class="p-3 rounded-md bg-surface-warm border border-outline-variant flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-success shrink-0"></span>
+          <span class="font-body text-body-sm text-on-surface-variant">Storefront Sync: Live</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-6 py-3 flex items-center justify-between gap-4">
+        <div class="relative flex-1 max-w-md flex items-center">
+          <span class="material-symbols-outlined absolute left-3.5 text-outline text-[20px]" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search order MW-2026-..., SKU, or customer..." class="w-full min-h-[44px] pl-11 pr-4 py-2 rounded-md bg-surface-warm text-on-surface placeholder:text-outline border border-outline-variant focus:border-primary font-body text-body-md">
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleLoadingDemo()" class="min-h-[40px] px-3 py-1.5 rounded-md bg-surface-warm border border-outline-variant font-label text-label-md text-on-surface-variant hover:border-primary">Preview Skeleton</button>
+          <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-surface-warm text-on-surface">
+            <span class="material-symbols-outlined text-[22px]">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-primary"></span>
+          </button>
+          <div class="flex items-center gap-2.5 pl-3 border-l border-outline-variant">
+            <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md">AM</div>
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-on-surface leading-none">Arjun Malik</span>
+              <span class="font-body text-body-sm text-on-surface-variant">Owner • Ludhiana Hub</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Dashboard Content -->
+      <main id="dashboard-main" class="p-6 flex flex-col gap-6">
+        <!-- Page Header & Quick Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Operations Dashboard</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Real-time website orders, poly bag (pannī) packing status, and wool inventory.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-surface border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
+              <span>Print Labels</span>
+            </button>
+            <a href="../scanner-camera/ScannerCamera.html" class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-secondary text-on-secondary font-label text-label-lg hover:bg-surface-container-high">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_scanner</span>
+              <span>Scan Mode</span>
+            </a>
+            <button type="button" class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-primary text-on-primary font-label text-label-lg hover:opacity-95">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span>Add Product</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 8 KPI Cards -->
+        <section aria-label="Key Performance Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <article class="bg-surface rounded-md p-5 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Today&#39;s Sales</span>
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">payments</span>
+            </div>
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums">₹84,650</span>
+            <span class="font-body text-body-sm text-success">+18.4% vs yesterday</span>
+          </article>
+          <article class="bg-surface rounded-md p-5 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Orders Today</span>
+              <span class="material-symbols-outlined text-[20px] text-on-status-placed" aria-hidden="true">shopping_bag</span>
+            </div>
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums">28</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Auto-synced from web</span>
+          </article>
+          <article class="bg-surface rounded-md p-5 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Pending to Pack</span>
+              <span class="material-symbols-outlined text-[20px] text-on-status-confirmed" aria-hidden="true">hourglass_top</span>
+            </div>
+            <span class="font-headline text-headline-lg text-on-status-confirmed tabular-nums">11</span>
+            <span class="font-body text-body-sm text-on-surface-variant">4 priority express</span>
+          </article>
+          <article class="bg-surface rounded-md p-5 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Packed Today</span>
+              <span class="material-symbols-outlined text-[20px] text-on-status-packed" aria-hidden="true">inventory_2</span>
+            </div>
+            <span class="font-headline text-headline-lg text-on-status-packed tabular-nums">14</span>
+            <span class="font-body text-body-sm text-on-surface-variant">100% barcode verified</span>
+          </article>
+          <article class="bg-surface rounded-md p-5 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Shipped</span>
+              <span class="material-symbols-outlined text-[20px] text-on-status-shipped" aria-hidden="true">local_shipping</span>
+            </div>
+            <span class="font-headline text-headline-lg text-on-status-shipped tabular-nums">9</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Delhivery &amp; BlueDart</span>
+          </article>
+          <article class="bg-surface rounded-md p-5 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Returns</span>
+              <span class="material-symbols-outlined text-[20px] text-on-status-cancelled" aria-hidden="true">assignment_return</span>
+            </div>
+            <span class="font-headline text-headline-lg text-on-status-cancelled tabular-nums">2</span>
+            <span class="font-body text-body-sm text-on-surface-variant">1 awaiting scan-in</span>
+          </article>
+          <article class="bg-surface rounded-md p-5 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Low-Stock Items</span>
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">warning</span>
+            </div>
+            <span class="font-headline text-headline-lg text-primary tabular-nums">5</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Below reorder level</span>
+          </article>
+          <article class="bg-surface rounded-md p-5 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Active Staff</span>
+              <span class="material-symbols-outlined text-[20px] text-on-status-delivered" aria-hidden="true">group</span>
+            </div>
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums">7 / 9</span>
+            <span class="font-body text-body-sm text-on-surface-variant">3 packers on floor</span>
+          </article>
+        </section>
+
+        <!-- Charts Row: Sales Line Chart + Orders by Status Donut -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Sales Line Chart -->
+          <article class="lg:col-span-2 bg-surface rounded-md p-6 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-headline-md text-on-surface">Sales Revenue Trend</h2>
+                <p class="font-body text-body-sm text-on-surface-variant">Daily gross orders in INR</p>
+              </div>
+              <div class="inline-flex rounded-md border border-outline-variant p-1 bg-surface-warm">
+                <button type="button" onclick="setRange(this, &#39;7d&#39;)" class="px-3 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">7 Days</button>
+                <button type="button" onclick="setRange(this, &#39;30d&#39;)" class="px-3 py-1.5 rounded-sm text-on-surface-variant font-label text-label-sm">30 Days</button>
+              </div>
+            </div>
+            <svg viewBox="0 0 640 200" class="w-full h-48 overflow-visible" role="img" aria-label="7-day sales revenue line chart">
+              <line x1="0" y1="160" x2="640" y2="160" stroke="#E2D7C5" stroke-width="1"></line>
+              <line x1="0" y1="110" x2="640" y2="110" stroke="#E2D7C5" stroke-dasharray="4 4" stroke-width="1"></line>
+              <line x1="0" y1="60" x2="640" y2="60" stroke="#E2D7C5" stroke-dasharray="4 4" stroke-width="1"></line>
+              <polyline id="sales-polyline" fill="none" stroke="#7B1E2B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="20,130 120,105 220,118 320,76 420,88 520,44 620,28"></polyline>
+              <circle cx="20" cy="130" r="4" fill="#7B1E2B"></circle>
+              <circle cx="120" cy="105" r="4" fill="#7B1E2B"></circle>
+              <circle cx="220" cy="118" r="4" fill="#7B1E2B"></circle>
+              <circle cx="320" cy="76" r="4" fill="#7B1E2B"></circle>
+              <circle cx="420" cy="88" r="4" fill="#7B1E2B"></circle>
+              <circle cx="520" cy="44" r="4" fill="#7B1E2B"></circle>
+              <circle cx="620" cy="28" r="5" fill="#C9A24D" stroke="#7B1E2B" stroke-width="2"></circle>
+              <g font-family="Inter" font-size="11" fill="#564242">
+                <text x="12" y="182">Tue</text>
+                <text x="110" y="182">Wed</text>
+                <text x="210" y="182">Thu</text>
+                <text x="312" y="182">Fri</text>
+                <text x="412" y="182">Sat</text>
+                <text x="510" y="182">Sun</text>
+                <text x="606" y="182">Today</text>
+              </g>
+            </svg>
+          </article>
+
+          <!-- Orders by Status Donut -->
+          <article class="bg-surface rounded-md p-6 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-4">
+            <h2 class="font-headline text-headline-md text-on-surface">Orders by Status</h2>
+            <div class="flex items-center gap-6">
+              <svg viewBox="0 0 120 120" class="w-32 h-32 shrink-0" role="img" aria-label="Orders by status donut chart">
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#EFF6FF" stroke-width="16"></circle>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#1D4ED8" stroke-width="16" stroke-dasharray="45 276" stroke-dashoffset="0"></circle>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#B45309" stroke-width="16" stroke-dasharray="60 276" stroke-dashoffset="-45"></circle>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#6D28D9" stroke-width="16" stroke-dasharray="78 276" stroke-dashoffset="-105"></circle>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#0F766E" stroke-width="16" stroke-dasharray="55 276" stroke-dashoffset="-183"></circle>
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#15803D" stroke-width="16" stroke-dasharray="38 276" stroke-dashoffset="-238"></circle>
+                <text x="60" y="64" text-anchor="middle" font-family="Playfair Display" font-size="18" font-weight="600" fill="#2B2B2B">142</text>
+              </svg>
+              <div class="flex flex-col gap-2 text-body-sm w-full">
+                <div class="flex items-center justify-between"><span class="text-on-status-placed font-label text-label-sm">Placed</span><span class="tabular-nums font-label">18</span></div>
+                <div class="flex items-center justify-between"><span class="text-on-status-confirmed font-label text-label-sm">Confirmed</span><span class="tabular-nums font-label">24</span></div>
+                <div class="flex items-center justify-between"><span class="text-on-status-packed font-label text-label-sm">Packed</span><span class="tabular-nums font-label">42</span></div>
+                <div class="flex items-center justify-between"><span class="text-on-status-shipped font-label text-label-sm">Shipped</span><span class="tabular-nums font-label">36</span></div>
+                <div class="flex items-center justify-between"><span class="text-on-status-delivered font-label text-label-sm">Delivered</span><span class="tabular-nums font-label">22</span></div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Bottom Grid: Top-Selling Products + Recent Orders + Low-Stock Alerts -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Top-Selling Products Bar Chart -->
+          <article class="bg-surface rounded-md p-6 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-4">
+            <h2 class="font-headline text-headline-md text-on-surface">Top-Selling Woollens</h2>
+            <div class="flex flex-col gap-3.5">
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between text-body-sm"><span class="font-title text-on-surface">Hand-knitted Cardigan</span><span class="tabular-nums text-primary font-label">64 units</span></div>
+                <div class="h-2.5 rounded-full bg-surface-warm overflow-hidden"><div class="h-full bg-primary w-[88%] rounded-full"></div></div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between text-body-sm"><span class="font-title text-on-surface">Kinnaur Cable Sweater</span><span class="tabular-nums text-primary font-label">52 units</span></div>
+                <div class="h-2.5 rounded-full bg-surface-warm overflow-hidden"><div class="h-full bg-primary w-[72%] rounded-full"></div></div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between text-body-sm"><span class="font-title text-on-surface">Merino Muffler</span><span class="tabular-nums text-primary font-label">41 units</span></div>
+                <div class="h-2.5 rounded-full bg-surface-warm overflow-hidden"><div class="h-full bg-accent w-[58%] rounded-full"></div></div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between text-body-sm"><span class="font-title text-on-surface">Kids Sweater Set</span><span class="tabular-nums text-primary font-label">29 units</span></div>
+                <div class="h-2.5 rounded-full bg-surface-warm overflow-hidden"><div class="h-full bg-accent w-[40%] rounded-full"></div></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Recent Orders Table -->
+          <article class="bg-surface rounded-md p-6 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-md text-on-surface">Recent Orders</h2>
+              <a href="../admin-orders/AdminOrderManagement.html" class="font-label text-label-md text-primary hover:underline">View all</a>
+            </div>
+            <div class="flex flex-col gap-2.5">
+              <a href="../admin-order-detail/AdminOrderDetail.html" class="p-3 rounded-md bg-surface-warm border border-outline-variant flex items-center justify-between gap-2 hover:border-primary">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-sm text-on-surface">MW-2026-000129</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">Priya Kapoor • ₹4,299</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-status-placed-bg text-on-status-placed font-label text-label-sm">Placed</span>
+              </a>
+              <a href="../admin-order-detail/AdminOrderDetail.html" class="p-3 rounded-md bg-surface-warm border border-outline-variant flex items-center justify-between gap-2 hover:border-primary">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-sm text-on-surface">MW-2026-000128</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">Vikram Mehta • ₹7,198</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-status-confirmed-bg text-on-status-confirmed font-label text-label-sm">Confirmed</span>
+              </a>
+              <a href="../admin-order-detail/AdminOrderDetail.html" class="p-3 rounded-md bg-surface-warm border border-outline-variant flex items-center justify-between gap-2 hover:border-primary">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-sm text-on-surface">MW-2026-000127</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">Sunita Verma • ₹3,899</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-status-packed-bg text-on-status-packed font-label text-label-sm">Packed</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- Low-Stock Alert List -->
+          <article class="bg-surface rounded-md p-6 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] flex flex-col gap-4">
+            <h2 class="font-headline text-headline-md text-on-surface">Low-Stock Alerts</h2>
+            <div class="flex flex-col gap-2.5">
+              <div class="p-3 rounded-md bg-status-cancelled-bg border border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-title text-body-md text-on-surface font-semibold">Kinnaur Sweater (M / Ivory)</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">SKU: MW-SW-IVR-M</span>
+                </div>
+                <span class="font-label text-label-md text-on-status-cancelled tabular-nums">3 left</span>
+              </div>
+              <div class="p-3 rounded-md bg-status-cancelled-bg border border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-title text-body-md text-on-surface font-semibold">Kullu Maroon Shawl</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">SKU: MW-SH-MRN-FS</span>
+                </div>
+                <span class="font-label text-label-md text-on-status-cancelled tabular-nums">2 left</span>
+              </div>
+              <div class="p-3 rounded-md bg-status-confirmed-bg border border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-title text-body-md text-on-surface font-semibold">Merino Muffler (Charcoal)</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">SKU: MW-MF-CHR-FS</span>
+                </div>
+                <span class="font-label text-label-md text-on-status-confirmed tabular-nums">5 left</span>
+              </div>
+            </div>
+          </article>
+        </section>
+      </main>
+
+      <!-- Skeleton Loading Demo State -->
+      <div id="dashboard-skeleton" hidden class="p-6 flex flex-col gap-6 animate-pulse">
+        <div class="h-10 w-64 bg-surface-container rounded-md"></div>
+        <div class="grid grid-cols-4 gap-4">
+          <div class="h-28 bg-surface-container rounded-md"></div>
+          <div class="h-28 bg-surface-container rounded-md"></div>
+          <div class="h-28 bg-surface-container rounded-md"></div>
+          <div class="h-28 bg-surface-container rounded-md"></div>
+        </div>
+        <div class="h-64 bg-surface-container rounded-md"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      const sb = document.getElementById('admin-sidebar');
+      const collapsed = sb.classList.toggle('w-20');
+      sb.classList.toggle('w-64', !collapsed);
+      document.querySelectorAll('.sidebar-label').forEach((el) => { el.hidden = collapsed; });
+    }
+    function setRange(btn, range) {
+      btn.parentElement.querySelectorAll('button').forEach((b) => {
+        b.className = 'px-3 py-1.5 rounded-sm text-on-surface-variant font-label text-label-sm';
+      });
+      btn.className = 'px-3 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-sm';
+      const pts = range === '30d'
+        ? '20,145 120,120 220,90 320,105 420,62 520,52 620,24'
+        : '20,130 120,105 220,118 320,76 420,88 520,44 620,28';
+      document.getElementById('sales-polyline').setAttribute('points', pts);
+    }
+    function toggleLoadingDemo() {
+      const main = document.getElementById('dashboard-main');
+      const skel = document.getElementById('dashboard-skeleton');
+      const showSkel = skel.hidden;
+      skel.hidden = !showSkel;
+      main.hidden = showSkel;
+    }
+  </script>
+
+
+</body></html>

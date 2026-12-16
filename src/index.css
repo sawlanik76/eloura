@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #7B1E2B;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #FFEDEC;
+  --color-on-primary-container: #40000C;
+  --color-secondary: #E8DCC8;
+  --color-on-secondary: #2B2B2B;
+  --color-secondary-container: #FCEFDB;
+  --color-on-secondary-container: #201B0F;
+  --color-accent: #C9A24D;
+  --color-on-accent: #261A00;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #2B2B2B;
+  --color-surface-warm: #FAF7F2;
+  --color-surface-container-low: #FAF7F2;
+  --color-surface-container: #F5EFE6;
+  --color-surface-container-high: #E8DCC8;
+  --color-on-surface-variant: #564242;
+  --color-outline: #837373;
+  --color-outline-variant: #E2D7C5;
+  --color-charcoal: #2B2B2B;
+  --color-on-charcoal: #FFFFFF;
+  --color-whatsapp: #1F7A4C;
+  --color-on-whatsapp: #FFFFFF;
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+  --color-success: #1F7A4C;
+  --color-on-success: #FFFFFF;
+  --color-status-placed-bg: #EFF6FF;
+  --color-on-status-placed: #1D4ED8;
+  --color-status-confirmed-bg: #FFFBEB;
+  --color-on-status-confirmed: #B45309;
+  --color-status-packed-bg: #F5F3FF;
+  --color-on-status-packed: #6D28D9;
+  --color-status-shipped-bg: #F0FDFA;
+  --color-on-status-shipped: #0F766E;
+  --color-status-delivered-bg: #ECFDF5;
+  --color-on-status-delivered: #15803D;
+  --color-status-cancelled-bg: #FEF2F2;
+  --color-on-status-cancelled: #B91C1C;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-headline: "Playfair Display", Georgia, serif;
+  --font-title: "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-label: "Inter", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, a, input, select, textarea {
+    outline-color: var(--color-primary);
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .admin-no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+}

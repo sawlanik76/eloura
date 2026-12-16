@@ -1,0 +1,710 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Malik Woollens — Handmade Pure Wool Garments</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="25d6c1cea86769cd===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#7B1E2B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEDEC',
+        'on-primary-container': '#40000C',
+        'secondary': '#E8DCC8',
+        'on-secondary': '#2B2B2B',
+        'secondary-container': '#FCEFDB',
+        'on-secondary-container': '#201B0F',
+        'accent': '#C9A24D',
+        'on-accent': '#261A00',
+        'surface': '#FFFFFF',
+        'on-surface': '#2B2B2B',
+        'surface-warm': '#FAF7F2',
+        'surface-container-low': '#FAF7F2',
+        'surface-container': '#F5EFE6',
+        'surface-container-high': '#E8DCC8',
+        'on-surface-variant': '#564242',
+        'outline': '#837373',
+        'outline-variant': '#E2D7C5',
+        'charcoal': '#2B2B2B',
+        'on-charcoal': '#FFFFFF',
+        'whatsapp': '#1F7A4C',
+        'on-whatsapp': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'success': '#1F7A4C',
+        'on-success': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- 1. Winter-Sale Countdown Banner -->
+    <div class="bg-primary text-on-primary px-8 py-2.5 flex items-center justify-center gap-3">
+      <span class="material-symbols-outlined text-[18px] text-accent" aria-hidden="true">ac_unit</span>
+      <p class="font-label text-label-md">
+        <span data-design-text-token="label-md">Winter Sale: Extra 15% Off Hand-Knitted Wool — Use Code WARM15</span>
+        <span class="mx-2 opacity-60">|</span>
+        <span id="countdown-desktop" class="font-mono text-mono-sm tabular-nums">Ends in 04h 18m 42s</span>
+      </p>
+    </div>
+
+    <!-- 2. Desktop Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-8 py-4 flex items-center justify-between gap-8">
+        <a href="#top" class="flex flex-col shrink-0">
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-primary leading-none">Malik Woollens</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Est. 1978 • Handmade in India</span>
+        </a>
+
+        <nav aria-label="Primary Navigation" class="flex items-center gap-7">
+          <a href="#top" data-design-text-token="label-lg" class="font-label text-label-lg text-primary">Home</a>
+          <a href="#categories" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface hover:text-primary transition-colors">Shop</a>
+          <a href="#best-sellers" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface hover:text-primary transition-colors">Best Sellers</a>
+          <a href="#why-our-wool" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface hover:text-primary transition-colors">Our Craft</a>
+          <a href="#reviews" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface hover:text-primary transition-colors">Reviews</a>
+          <a href="#newsletter" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface hover:text-primary transition-colors">Care Guide</a>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" aria-label="Search store" onclick="document.getElementById(&#39;newsletter&#39;).scrollIntoView({behavior:&#39;smooth&#39;})" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full text-on-surface hover:bg-surface-warm transition-colors">
+            <span class="material-symbols-outlined text-[22px]">search</span>
+          </button>
+          <a href="#best-sellers" aria-label="Wishlist" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full text-on-surface hover:bg-surface-warm transition-colors">
+            <span class="material-symbols-outlined text-[22px]">favorite</span>
+          </a>
+          <button type="button" aria-label="Account and welcome offer" onclick="openWelcomePopup()" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full text-on-surface hover:bg-surface-warm transition-colors">
+            <span class="material-symbols-outlined text-[22px]">person</span>
+          </button>
+          <button type="button" aria-label="Open shopping bag" onclick="openCartDrawer()" class="relative inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full text-on-surface hover:bg-surface-warm transition-colors">
+            <span class="material-symbols-outlined text-[22px]">shopping_bag</span>
+            <span id="desktop-cart-badge" class="absolute top-1.5 right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums">2</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1 flex flex-col">
+
+      <!-- 3. Hero Slider (Winter Collection) -->
+      <section aria-label="Winter Collection Hero" class="bg-surface-warm py-8">
+        <div class="max-w-[1280px] mx-auto px-8">
+          <div class="relative rounded-md overflow-hidden shadow-[0_8px_24px_-4px_rgba(43,43,43,0.08)] bg-charcoal">
+            <div id="desktop-hero-slides" class="relative h-[540px] w-full">
+              <!-- Slide 1 -->
+              <div data-slide="0" class="absolute inset-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBS8Y0wNCKqxEWN5x8j9tcpSQM5zhNeoag9lJznEZ0TD-_gtZDJWfjt7lCT6Y7o_T2duDZpQfhMV4ugmHOMUWZSIlRD9TATMkpGw11Ev-4eYr4GI0wDr3jS3aHTj6xedS-GSJCr6WEq2nsJ84Syvpn3FCN3NTvrlfj9UizmBLV4zU3QCv6qMrW1YoMStUY33_cN3x7IKAeSgvwzzBYgUMy56PvqkiSuJB1ycmiDvN6ZiUxD9RR_4E3KnDAEJlxEVn4" alt="Woman wearing deep maroon hand-knitted pure wool sweater and cream shawl" class="w-full h-full object-cover object-center" data-stitch-original-src="ee548313b81327cd===../../images/hero_winter_collection.jpg">
+                <div class="absolute inset-0 bg-gradient-to-r from-charcoal/90 via-charcoal/45 to-transparent"></div>
+                <div class="relative h-full flex flex-col justify-center max-w-xl p-12 gap-5">
+                  <span class="self-start inline-flex items-center px-3 py-1 rounded-full bg-accent text-on-accent font-label text-label-sm">Winter Collection 2026</span>
+                  <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-on-charcoal text-balance">Woven for Winter Warmth</h1>
+                  <p data-design-text-token="body-lg" class="font-body text-body-lg text-secondary text-pretty">100% pure Himalayan wool garments, hand-knitted in small batches for enduring warmth and skin-friendly comfort.</p>
+                  <div class="flex items-center gap-4 pt-2">
+                    <a href="#best-sellers" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center min-h-[48px] px-7 py-3 rounded-md bg-primary text-on-primary shadow-sm hover:opacity-95 transition-opacity">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Shop Winter Collection</span>
+                    </a>
+                    <a href="#why-our-wool" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center min-h-[48px] px-7 py-3 rounded-md bg-secondary text-on-secondary hover:bg-surface-container-high transition-colors">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Our Handmade Story</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <!-- Slide 2 -->
+              <div data-slide="1" hidden class="absolute inset-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrB4oRYo7cAWprW2vyUkYHuhrc-b58pAEJVdB1j4xIwkbOQ9ikfKGh_qNrS_9ZJ5lRVvJM1mV1RNgzLZ6Nm3Mw2rL38OWyDKRpsACQ9sp9RZe46V9Or5dtFvLeagMMN57Th9W15pJG4phod5HMXWAOcswZod5Zwgx97cy8UXuPqYofgzx3FV8x5rodPhJHO58lgMuM7jyWhWbhEYr7cVkW79R2zfmHOaKvZ9ay53PX1KUvm9i-Jw8jftQXF7FTVZ" alt="Master Indian artisan hand-knitting pure merino wool yarn" class="w-full h-full object-cover object-center" data-stitch-original-src="5655b0bee909fe97===../../images/hero_artisanal_craft.jpg">
+                <div class="absolute inset-0 bg-gradient-to-r from-charcoal/90 via-charcoal/45 to-transparent"></div>
+                <div class="relative h-full flex flex-col justify-center max-w-xl p-12 gap-5">
+                  <span class="self-start inline-flex items-center px-3 py-1 rounded-full bg-accent text-on-accent font-label text-label-sm">Artisan Heritage</span>
+                  <h2 data-design-text-token="display-lg" class="font-display text-display-lg text-on-charcoal text-balance">Every Stitch Tells a Story</h2>
+                  <p data-design-text-token="body-lg" class="font-body text-body-lg text-secondary text-pretty">Crafted by third-generation knitters across Himachal Pradesh and Punjab using unblended wool.</p>
+                  <div class="pt-2">
+                    <a href="#why-our-wool" class="inline-flex items-center justify-center min-h-[48px] px-7 py-3 rounded-md bg-primary text-on-primary shadow-sm hover:opacity-95 transition-opacity">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Explore Craftsmanship</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Slider Controls -->
+            <div class="absolute bottom-6 right-6 flex items-center gap-2 z-10">
+              <button type="button" onclick="prevSlide()" aria-label="Previous slide" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm hover:bg-surface">
+                <span class="material-symbols-outlined text-[22px]">chevron_left</span>
+              </button>
+              <button type="button" onclick="nextSlide()" aria-label="Next slide" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm hover:bg-surface">
+                <span class="material-symbols-outlined text-[22px]">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. "Handmade in India" Trust Strip -->
+      <section aria-label="Brand Trust Highlights" class="bg-secondary text-on-secondary border-y border-outline-variant">
+        <div class="max-w-[1280px] mx-auto px-8 py-5 grid grid-cols-4 gap-6">
+          <div class="flex items-center justify-center gap-3">
+            <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">verified</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Handmade in India</span>
+          </div>
+          <div class="flex items-center justify-center gap-3">
+            <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">eco</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">100% Pure Himalayan Wool</span>
+          </div>
+          <div class="flex items-center justify-center gap-3">
+            <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">local_shipping</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Free Pan-India Express</span>
+          </div>
+          <div class="flex items-center justify-center gap-3">
+            <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">autorenew</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">14-Day Easy Exchange</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Category Tiles (8 Categories) -->
+      <section id="categories" class="py-12 bg-surface">
+        <div class="max-w-[1280px] mx-auto px-8 flex flex-col gap-8">
+          <div class="flex items-baseline justify-between">
+            <div>
+              <h2 data-design-text-token="display-md" class="font-display text-display-md text-on-surface">Shop by Category</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Upper wear, lower wear, and heirloom wool accessories</p>
+            </div>
+            <a href="#best-sellers" class="font-label text-label-lg text-primary hover:underline">Explore all 8 categories</a>
+          </div>
+          <div class="grid grid-cols-4 gap-6 items-stretch">
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-warm rounded-md overflow-hidden border border-outline-variant hover:border-primary transition-colors flex flex-col">
+              <div class="aspect-square overflow-hidden bg-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBoeLJsf23C_B2ICqbFZ3Jw-y_mcDh4e_XmGswFpdRgyT-GiFWKqiUt696zTkt17tCB-pFJT8qkJ8ap6D2XaSdgi__PIYRfJe6l9uZtsNsZu616qyGZbSCMk2X5d75AZgds2SzC1tbYB7aAivsqlcnoeSRttfLmuZnoIIKCpoxO_I5eXj4-PipLVbphRhbwm4qwDOJRrj_3dMqYjhaZhZjNxUTxU3zFO07Pwipk7Jn68ZRQCfcK" alt="Hand-knitted wool sweaters" class="w-full h-full object-cover" data-stitch-original-src="6778a6fda6f48468===../../images/cat_sweaters.jpg">
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface group-hover:text-primary">Sweaters</h3>
+                <span class="font-body text-body-sm text-on-surface-variant">24 styles</span>
+              </div>
+            </a>
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-warm rounded-md overflow-hidden border border-outline-variant hover:border-primary transition-colors flex flex-col">
+              <div class="aspect-square overflow-hidden bg-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBnWe90GdjwHDwW2gAGFNPqtjuJ49lfBVmvbKEzWJ6PdB2xqzeiWXhzBlaBLr-a9azAsWo7yghIe71RMPXHcKBdARipesJ8DivMxSA9DyOdKQhbXtsME44qJGuwjwX3SR2wo643_IwFS4H7R72XsbH9bE-3z8Pthrnq5ALiTRJWWI9Nfq06O_ygReZnFmxIGzkB-hYiauzSjs77cxdMe9BgL3COsfKZLm3lVPWui0JTzpFUsAukdg" alt="Hand-knitted wool cardigans" class="w-full h-full object-cover" data-stitch-original-src="bc040235256de643===../../images/cat_cardigans.jpg">
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface group-hover:text-primary">Cardigans</h3>
+                <span class="font-body text-body-sm text-on-surface-variant">18 styles</span>
+              </div>
+            </a>
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-warm rounded-md overflow-hidden border border-outline-variant hover:border-primary transition-colors flex flex-col">
+              <div class="aspect-square overflow-hidden bg-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrA2ZFm7yZuF-IFRtzofVR20NmpsnUBwIIcFuOITNszALPSQvwYzSEDVnVvFPgaGZ3xVTFsRbNeE3NozLmHJM2yQYsuan06yxHuvdbpmhl5nYMCQAFYiUlf01wapvpZXRn6Ruso0Q0RL-0UVxU337BBXeeZq1t-wEf0KFUqQNAxLhVguv1Zg1eewTuG5l0jvRtWF8MHOEYiKJxqc0yaw-pV9PZNAv7q6wguLtnl-uIxAjqXQsA" alt="Handwoven pure wool shawls" class="w-full h-full object-cover" data-stitch-original-src="5d8ab76bece8d102===../../images/cat_shawls.jpg">
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface group-hover:text-primary">Shawls</h3>
+                <span class="font-body text-body-sm text-on-surface-variant">15 styles</span>
+              </div>
+            </a>
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-warm rounded-md overflow-hidden border border-outline-variant hover:border-primary transition-colors flex flex-col">
+              <div class="aspect-square overflow-hidden bg-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDr4fc4uRaIbz7hS905te1OQNOApn4ao4FhtKow1kjlna9rvAjo4G56Ded6jKGfm2nfAXBJWKx0Cgy8Hwpt6xb6pJrjrTgI78GK8vseuIqKFkeU9ujz211LmghJFQAkKVQaV-TQmlyGBlPeaYLNcNOFUnic9l8CoM4TzP3LGHxgLisMA7i_Ymr_Sa750kMxHr1XQr6aVrylxEcsQI7tNRZRSBQfskaok1egLnlw5UltcnUaAdlT" alt="Hand-knitted wool mufflers" class="w-full h-full object-cover" data-stitch-original-src="8015480b183458ee===../../images/cat_mufflers.jpg">
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface group-hover:text-primary">Mufflers</h3>
+                <span class="font-body text-body-sm text-on-surface-variant">12 styles</span>
+              </div>
+            </a>
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-warm rounded-md overflow-hidden border border-outline-variant hover:border-primary transition-colors flex flex-col">
+              <div class="aspect-square overflow-hidden bg-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBlvynqgfWEVcR42sbIDOtN-KjDEnPFBWWWgg6BYBLJnjj0tQA_HdI9KCkX3zqgtFo5QFl6Rf2XQVERP-haiMI71AB7Bca6h7tA7o8x3RiUwAwXodgpXCgr4_m1UqX2ThJccbTTfsyMsSD_DtsIFQcpXPDXUr2q9zqrfpbK_2Xo2lhqHG15P8HHB0qVcsWF0jOo7WGJx6gBmRB5SSwp4red5XQKv-xN3o2DBbSrQ88Yvxv72WxTj_8" alt="Knitted wool caps" class="w-full h-full object-cover" data-stitch-original-src="045f6c5e1ae5ef4b===../../images/cat_caps_socks.jpg">
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface group-hover:text-primary">Caps</h3>
+                <span class="font-body text-body-sm text-on-surface-variant">10 styles</span>
+              </div>
+            </a>
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-warm rounded-md overflow-hidden border border-outline-variant hover:border-primary transition-colors flex flex-col">
+              <div class="aspect-square overflow-hidden bg-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBlvynqgfWEVcR42sbIDOtN-KjDEnPFBWWWgg6BYBLJnjj0tQA_HdI9KCkX3zqgtFo5QFl6Rf2XQVERP-haiMI71AB7Bca6h7tA7o8x3RiUwAwXodgpXCgr4_m1UqX2ThJccbTTfsyMsSD_DtsIFQcpXPDXUr2q9zqrfpbK_2Xo2lhqHG15P8HHB0qVcsWF0jOo7WGJx6gBmRB5SSwp4red5XQKv-xN3o2DBbSrQ88Yvxv72WxTj_8" alt="Thick winter wool socks" class="w-full h-full object-cover object-bottom" data-stitch-original-src="045f6c5e1ae5ef4b===../../images/cat_caps_socks.jpg">
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface group-hover:text-primary">Socks</h3>
+                <span class="font-body text-body-sm text-on-surface-variant">9 styles</span>
+              </div>
+            </a>
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-warm rounded-md overflow-hidden border border-outline-variant hover:border-primary transition-colors flex flex-col">
+              <div class="aspect-square overflow-hidden bg-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAZawicBCg_2ckxNeFLEHqVp8ppkVaAAScRRVzXbLPUk_xjKwm_ihE2BZk0pHjmlrRDJxA-Bn9zdqjpZWumKIjUGdqRlUqR6iiM9YYa2iCmwtfTJ8S_EIfRdyBmDdnUzU6o_8iuIYhNqESqCpdGMh5C02mzWgYZhvYu0bUSrGcuHLC3GdEDmjKr8XgmuqYlowNA_VgyBTW6trVW-Vdbyc4_gYLtHTv0BEL65vpzADrdUrZ89A" alt="Tailored pure wool jackets" class="w-full h-full object-cover" data-stitch-original-src="9c8c6faa87393a3d===../../images/cat_jackets.jpg">
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface group-hover:text-primary">Jackets</h3>
+                <span class="font-body text-body-sm text-on-surface-variant">11 styles</span>
+              </div>
+            </a>
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-warm rounded-md overflow-hidden border border-outline-variant hover:border-primary transition-colors flex flex-col">
+              <div class="aspect-square overflow-hidden bg-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBin6HVEUHZ_YeBoLdi9VB6u-_I4OiSyG7g36f6u6xdJo3XRzZWH-w4vmAr2GpDSQjvjVFKHdQLwGeO7hj55EH7eESga9FMRh7jX342Lg697yFnDaP9iOKGGK_U1TaepgiXehBzJ_ssibvWVcu2K7VeuK1cvmdOhgIvxox_NguRdrtZp6r-HPRtxSwZw8f44dgP5_TY7H_ziidynXS3wVLXGXV3cdGmBbc2PEDKyennsyw" alt="Soft hand-knitted kids woolens" class="w-full h-full object-cover" data-stitch-original-src="35b55267c35047f8===../../images/cat_kids.jpg">
+              </div>
+              <div class="p-4 flex items-center justify-between">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface group-hover:text-primary">Kids</h3>
+                <span class="font-body text-body-sm text-on-surface-variant">16 styles</span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Best Sellers Grid -->
+      <section id="best-sellers" class="py-12 bg-surface-warm">
+        <div class="max-w-[1280px] mx-auto px-8 flex flex-col gap-8">
+          <div class="flex items-baseline justify-between">
+            <div>
+              <h2 data-design-text-token="display-md" class="font-display text-display-md text-on-surface">Best Sellers</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Most-loved winter essentials, hand-knitted in limited lots</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-6 items-stretch">
+            <!-- Product 1 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface rounded-md overflow-hidden border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.06)] flex flex-col justify-between h-full">
+              <div class="relative aspect-[3/4] bg-surface-container overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrA3-Qgjb1sWt2ZvsAg4Ai76ahuYLWZ_F5HUxzlS511V5qOUTF8YqhK8hz2zQHVWgCtDGdQ_q7EMP8zO-kORoiWVv7AwyHEgyJDXXtR58qjDlOD2_gyc8NNMqcxj1mgeG4eUcraXVmcRTY2GGQibGg1_NodVSX5Ee0Ch5ObEVrp_klqnzYEB5XK9DTLOeCjkLFM6LF-0TukHPIEfCXqGZS10-Ug0hvHasoNrjYwp-sOe2WvvCLI9wl2onj9Ce8xD" alt="Kinnaur Cable-Knit Sweater in Ivory" class="w-full h-full object-cover" data-stitch-original-src="ab5f250673f9bae2===../../images/prod_kinnaur_sweater.jpg">
+                <button type="button" aria-label="Save Kinnaur Cable-Knit Sweater to wishlist" onclick="toggleWishlist(this)" class="absolute top-3 right-3 inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm">
+                  <span class="material-symbols-outlined text-[20px]">favorite</span>
+                </button>
+                <span class="absolute bottom-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Only 3 left</span>
+                </span>
+              </div>
+              <div class="p-5 flex flex-col gap-3">
+                <header class="flex flex-col gap-1">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Kinnaur Cable-Knit Sweater</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">100% Pure Merino • Ivory</p>
+                </header>
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-lg text-primary tabular-nums">₹4,299</span>
+                  <span class="inline-flex items-center gap-1 font-label text-label-sm text-on-surface tabular-nums">
+                    <span class="material-symbols-outlined text-[16px] text-accent" style="font-variation-settings:&#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    4.9
+                  </span>
+                </div>
+                <button type="button" onclick="addToCart(&#39;Kinnaur Cable-Knit Sweater&#39;, 4299)" class="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2 rounded-md bg-primary text-on-primary hover:opacity-95 transition-opacity">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_bag</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Add to Bag</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Product 2 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface rounded-md overflow-hidden border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.06)] flex flex-col justify-between h-full">
+              <div class="relative aspect-[3/4] bg-surface-container overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrC5sCJipALRbuiuowiuC1eXG0sZwFtyNcg07TPPzW2zPfQ7CVO9Aa_tula1EO4FM1RFqCSgUNK_ZU6U7cr_gyitWom_HuxlDXG1p4hthOJ1Pk90c_1E_pIlZr_a9smJu8eU2xpwSDjt8ZLJZhIF8zRGw6TiSqoyNSP8jJS29xZXTaEXHPgHmpwpZBLKR_5e7-ZtL-AY43SZTLessuHlojmPhVvKeMFhwNQ5C4bZBp7fd2Rm8KLVIFhF_R0" alt="Kullu Maroon Pure Wool Shawl" class="w-full h-full object-cover" data-stitch-original-src="06111df2e97a9b2d===../../images/prod_maroon_shawl.jpg">
+                <button type="button" aria-label="Save Kullu Maroon Pure Wool Shawl to wishlist" onclick="toggleWishlist(this)" class="absolute top-3 right-3 inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm">
+                  <span class="material-symbols-outlined text-[20px]">favorite</span>
+                </button>
+                <span class="absolute bottom-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Only 2 left</span>
+                </span>
+              </div>
+              <div class="p-5 flex flex-col gap-3">
+                <header class="flex flex-col gap-1">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Kullu Maroon Wool Shawl</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Handwoven Pashmina Blend</p>
+                </header>
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-lg text-primary tabular-nums">₹5,499</span>
+                  <span class="inline-flex items-center gap-1 font-label text-label-sm text-on-surface tabular-nums">
+                    <span class="material-symbols-outlined text-[16px] text-accent" style="font-variation-settings:&#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    5.0
+                  </span>
+                </div>
+                <button type="button" onclick="addToCart(&#39;Kullu Maroon Wool Shawl&#39;, 5499)" class="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2 rounded-md bg-primary text-on-primary hover:opacity-95 transition-opacity">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_bag</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Add to Bag</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Product 3 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface rounded-md overflow-hidden border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.06)] flex flex-col justify-between h-full">
+              <div class="relative aspect-[3/4] bg-surface-container overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCr4CsOeOsNn0CE98gok-8vk-ZIOZNEDzs-2kAmn6CfrJOzjS5qBNT5YG14-1VrU2rHRxdHDjVLHh6yGHOTjNsvjB8fhsOBOnH_dvNGWZUCFZ4wqvxTcrc54KJU5Zk-2fIAaeh_hxio3gtj7Z6ND1Cq8wdDzAXl4ZZ9kUuOa3JMAPfVrMWdZl1iXaXmF1rkeoaMv9nr5QJgz6Pf8YURKmHQKTP83gUI4ROslbNEh_ydhLEoL9YdrkchK8H5s8Q" alt="Shimla Merino Button Cardigan" class="w-full h-full object-cover" data-stitch-original-src="ef33af8e0daf82f8===../../images/prod_cardigan_beige.jpg">
+                <button type="button" aria-label="Save Shimla Merino Cardigan to wishlist" onclick="toggleWishlist(this)" class="absolute top-3 right-3 inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm">
+                  <span class="material-symbols-outlined text-[20px]">favorite</span>
+                </button>
+              </div>
+              <div class="p-5 flex flex-col gap-3">
+                <header class="flex flex-col gap-1">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Shimla Merino Cardigan</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Hand-Knitted • Wool Beige</p>
+                </header>
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-lg text-primary tabular-nums">₹3,899</span>
+                  <span class="inline-flex items-center gap-1 font-label text-label-sm text-on-surface tabular-nums">
+                    <span class="material-symbols-outlined text-[16px] text-accent" style="font-variation-settings:&#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    4.8
+                  </span>
+                </div>
+                <button type="button" onclick="addToCart(&#39;Shimla Merino Cardigan&#39;, 3899)" class="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2 rounded-md bg-primary text-on-primary hover:opacity-95 transition-opacity">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_bag</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Add to Bag</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Product 4 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface rounded-md overflow-hidden border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.06)] flex flex-col justify-between h-full">
+              <div class="relative aspect-[3/4] bg-surface-container overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAx8con7kHKiR5YEfwevy7pznll-Qjr7UHQ9dCo3xA8PsmnKgYdrE5hsmOZYHyXg9Btkd2JdHDFHjRhz5Iyn6n9qpyAXxBf4XJMENU3Nnp69Hs-6Bx1JbTJy4kEBNiyOcoVNK1FIzPTdTGEEObwdjgScKaqdqmK1MLCwvcs7V-zDGjIuEJU1PCRaumdmvZSmfUUW4OR8f1PbNAD9J9of5lZgvNKNAshXpaP1AX8Rd7n_nZUh-ApWywR_WNdynu8rA" alt="Ladakh Herringbone Wool Muffler" class="w-full h-full object-cover" data-stitch-original-src="25f74f56132a689d===../../images/prod_muffler_charcoal.jpg">
+                <button type="button" aria-label="Save Ladakh Herringbone Muffler to wishlist" onclick="toggleWishlist(this)" class="absolute top-3 right-3 inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm">
+                  <span class="material-symbols-outlined text-[20px]">favorite</span>
+                </button>
+                <span class="absolute bottom-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Only 3 left</span>
+                </span>
+              </div>
+              <div class="p-5 flex flex-col gap-3">
+                <header class="flex flex-col gap-1">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Ladakh Herringbone Muffler</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Pure Lambswool • Charcoal</p>
+                </header>
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-lg text-primary tabular-nums">₹1,699</span>
+                  <span class="inline-flex items-center gap-1 font-label text-label-sm text-on-surface tabular-nums">
+                    <span class="material-symbols-outlined text-[16px] text-accent" style="font-variation-settings:&#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    4.9
+                  </span>
+                </div>
+                <button type="button" onclick="addToCart(&#39;Ladakh Herringbone Muffler&#39;, 1699)" class="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2 rounded-md bg-primary text-on-primary hover:opacity-95 transition-opacity">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_bag</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Add to Bag</span>
+                </button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. "Why Our Wool" Section -->
+      <section id="why-our-wool" class="py-12 bg-surface">
+        <div class="max-w-[1280px] mx-auto px-8 flex flex-col gap-8">
+          <div class="max-w-prose">
+            <h2 data-design-text-token="display-md" class="font-display text-display-md text-on-surface">Why Our Wool</h2>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant mt-2">Pure, unblended Himalayan wool crafted by hand for warmth that breathes.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-6 items-stretch">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-warm rounded-md p-6 border border-outline-variant flex flex-col gap-3 h-full">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-secondary text-primary">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">spa</span>
+              </span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">100% Pure Wool</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ethically sheared Himalayan merino and lambswool with zero acrylic or polyester fillers.</p>
+            </article>
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-warm rounded-md p-6 border border-outline-variant flex flex-col gap-3 h-full">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-secondary text-primary">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">gesture</span>
+              </span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Hand-Knitted</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Each garment takes 18–24 hours of patient needlework by master artisans in Himachal &amp; Punjab.</p>
+            </article>
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-warm rounded-md p-6 border border-outline-variant flex flex-col gap-3 h-full">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-secondary text-primary">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">favorite</span>
+              </span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Skin-Friendly</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Combed and naturally lanolin-washed for an itch-free, cloud-soft drape even on bare skin.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Customer Reviews -->
+      <section id="reviews" class="py-12 bg-surface-warm">
+        <div class="max-w-[1280px] mx-auto px-8 flex flex-col gap-8">
+          <div class="flex items-baseline justify-between">
+            <h2 data-design-text-token="display-md" class="font-display text-display-md text-on-surface">Loved Across Winters</h2>
+            <span class="font-label text-label-lg text-primary tabular-nums">4.9 ★ Average from 1,240+ Verified Buyers</span>
+          </div>
+          <div class="grid grid-cols-3 gap-6 items-stretch">
+            <article class="bg-surface rounded-md p-6 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.06)] flex flex-col justify-between gap-4 h-full">
+              <div class="flex flex-col gap-3">
+                <div class="flex items-center gap-0.5 text-accent" aria-label="5 out of 5 stars">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">“The Kinnaur sweater kept me warm in Manali at -2°C without feeling bulky. Zero itchiness.”</p>
+              </div>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Ananya Sharma • Chandigarh</p>
+            </article>
+            <article class="bg-surface rounded-md p-6 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.06)] flex flex-col justify-between gap-4 h-full">
+              <div class="flex flex-col gap-3">
+                <div class="flex items-center gap-0.5 text-accent" aria-label="5 out of 5 stars">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">“Gifted the Kullu Maroon Shawl to my mother—the weave and finish feel truly heirloom quality.”</p>
+              </div>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Rohan Malhotra • New Delhi</p>
+            </article>
+            <article class="bg-surface rounded-md p-6 border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.06)] flex flex-col justify-between gap-4 h-full">
+              <div class="flex flex-col gap-3">
+                <div class="flex items-center gap-0.5 text-accent" aria-label="5 out of 5 stars">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:&#39;FILL&#39; 1;">star</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">“Ordered the Shimla cardigan and kids booties. Packaging was plastic-free and delivery took 3 days.”</p>
+              </div>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Meera Nair • Bengaluru</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. Instagram Feed -->
+      <section class="py-12 bg-surface">
+        <div class="max-w-[1280px] mx-auto px-8 flex flex-col gap-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">From @malikwoollens</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Styled by our community across India</p>
+            </div>
+            <a href="#top" class="font-label text-label-lg text-primary hover:underline">Follow on Instagram</a>
+          </div>
+          <div class="grid grid-cols-4 gap-5">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA3-Qgjb1sWt2ZvsAg4Ai76ahuYLWZ_F5HUxzlS511V5qOUTF8YqhK8hz2zQHVWgCtDGdQ_q7EMP8zO-kORoiWVv7AwyHEgyJDXXtR58qjDlOD2_gyc8NNMqcxj1mgeG4eUcraXVmcRTY2GGQibGg1_NodVSX5Ee0Ch5ObEVrp_klqnzYEB5XK9DTLOeCjkLFM6LF-0TukHPIEfCXqGZS10-Ug0hvHasoNrjYwp-sOe2WvvCLI9wl2onj9Ce8xD" alt="Community winter look in ivory sweater" class="aspect-square w-full object-cover rounded-md" data-stitch-original-src="ab5f250673f9bae2===../../images/prod_kinnaur_sweater.jpg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB4oRYo7cAWprW2vyUkYHuhrc-b58pAEJVdB1j4xIwkbOQ9ikfKGh_qNrS_9ZJ5lRVvJM1mV1RNgzLZ6Nm3Mw2rL38OWyDKRpsACQ9sp9RZe46V9Or5dtFvLeagMMN57Th9W15pJG4phod5HMXWAOcswZod5Zwgx97cy8UXuPqYofgzx3FV8x5rodPhJHO58lgMuM7jyWhWbhEYr7cVkW79R2zfmHOaKvZ9ay53PX1KUvm9i-Jw8jftQXF7FTVZ" alt="Hand-knitting merino yarn in workshop" class="aspect-square w-full object-cover rounded-md" data-stitch-original-src="5655b0bee909fe97===../../images/hero_artisanal_craft.jpg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA2ZFm7yZuF-IFRtzofVR20NmpsnUBwIIcFuOITNszALPSQvwYzSEDVnVvFPgaGZ3xVTFsRbNeE3NozLmHJM2yQYsuan06yxHuvdbpmhl5nYMCQAFYiUlf01wapvpZXRn6Ruso0Q0RL-0UVxU337BBXeeZq1t-wEf0KFUqQNAxLhVguv1Zg1eewTuG5l0jvRtWF8MHOEYiKJxqc0yaw-pV9PZNAv7q6wguLtnl-uIxAjqXQsA" alt="Deep maroon wool shawl detail" class="aspect-square w-full object-cover rounded-md" data-stitch-original-src="5d8ab76bece8d102===../../images/cat_shawls.jpg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBin6HVEUHZ_YeBoLdi9VB6u-_I4OiSyG7g36f6u6xdJo3XRzZWH-w4vmAr2GpDSQjvjVFKHdQLwGeO7hj55EH7eESga9FMRh7jX342Lg697yFnDaP9iOKGGK_U1TaepgiXehBzJ_ssibvWVcu2K7VeuK1cvmdOhgIvxox_NguRdrtZp6r-HPRtxSwZw8f44dgP5_TY7H_ziidynXS3wVLXGXV3cdGmBbc2PEDKyennsyw" alt="Cozy kids hand-knitted woolens" class="aspect-square w-full object-cover rounded-md" data-stitch-original-src="35b55267c35047f8===../../images/cat_kids.jpg">
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. Newsletter -->
+      <section id="newsletter" class="py-12 bg-secondary text-on-secondary">
+        <div class="max-w-[1280px] mx-auto px-8 flex items-center justify-between gap-8">
+          <div class="max-w-md flex flex-col gap-1">
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-secondary">Join the Winter Dispatch</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-secondary">Early access to small-batch hand-knits and seasonal wool care guides.</p>
+          </div>
+          <form onsubmit="event.preventDefault(); this.querySelector(&#39;button span&#39;).textContent=&#39;Subscribed!&#39;;" class="flex items-center gap-3 w-full max-w-md">
+            <input type="email" required placeholder="Enter your email address" class="flex-1 min-h-[48px] px-4 py-3 rounded-md bg-surface text-on-surface placeholder:text-outline border border-outline-variant focus:border-primary font-body text-body-md">
+            <button type="submit" class="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity shrink-0">
+              <span data-design-text-token="label-lg">Subscribe</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 11. Footer -->
+      <footer class="bg-charcoal text-on-charcoal pb-20">
+        <div class="max-w-[1280px] mx-auto px-8 py-12 grid grid-cols-4 gap-8">
+          <div class="flex flex-col gap-2">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md">Malik Woollens</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-secondary">Hand-knitted in India since 1978. Pure Himalayan wool, zero shortcuts.</p>
+          </div>
+          <div class="flex flex-col gap-2 text-body-sm">
+            <span class="font-label text-label-md text-accent">Collections</span>
+            <a href="#categories" class="text-secondary hover:text-on-charcoal">Sweaters &amp; Cardigans</a>
+            <a href="#categories" class="text-secondary hover:text-on-charcoal">Shawls &amp; Mufflers</a>
+            <a href="#categories" class="text-secondary hover:text-on-charcoal">Jackets &amp; Kids</a>
+          </div>
+          <div class="flex flex-col gap-2 text-body-sm">
+            <span class="font-label text-label-md text-accent">Our Craft</span>
+            <a href="#why-our-wool" class="text-secondary hover:text-on-charcoal">Handmade Story</a>
+            <a href="#why-our-wool" class="text-secondary hover:text-on-charcoal">Wool Care Guide</a>
+            <a href="#reviews" class="text-secondary hover:text-on-charcoal">Customer Reviews</a>
+          </div>
+          <div class="flex flex-col gap-2 text-body-sm">
+            <span class="font-label text-label-md text-accent">Customer Care</span>
+            <a href="#top" class="text-secondary hover:text-on-charcoal">Track Your Order</a>
+            <a href="#top" class="text-secondary hover:text-on-charcoal">Contact Us (WhatsApp)</a>
+            <a href="#top" class="text-secondary hover:text-on-charcoal">14-Day Easy Exchange</a>
+          </div>
+        </div>
+        <div class="border-t border-outline/30">
+          <div class="max-w-[1280px] mx-auto px-8 py-5 flex items-center justify-between text-body-sm text-secondary">
+            <span>© 2026 Malik Woollens. All rights reserved.</span>
+            <span>Handmade in Himachal &amp; Punjab, India</span>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Floating WhatsApp Chat Button -->
+    <a href="https://wa.me/919876543210" target="_blank" rel="noopener noreferrer" aria-label="Chat with Malik Woollens on WhatsApp" class="fixed bottom-6 right-6 z-30 inline-flex items-center gap-2 min-h-[48px] px-4 py-3 rounded-full bg-whatsapp text-on-whatsapp shadow-lg hover:opacity-95 transition-opacity">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat</span>
+      <span data-design-text-token="label-md" class="font-label text-label-md">WhatsApp Stylist</span>
+    </a>
+
+    <!-- Slide-in Cart Drawer -->
+    <div id="cart-drawer" hidden class="fixed inset-0 z-50 flex justify-end bg-charcoal/50">
+      <div class="w-full max-w-md bg-surface min-h-screen flex flex-col justify-between p-6 shadow-xl">
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center justify-between border-b border-outline-variant pb-4">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Your Wool Bag</h2>
+            <button type="button" onclick="closeCartDrawer()" aria-label="Close cart drawer" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full text-on-surface hover:bg-surface-warm">
+              <span class="material-symbols-outlined text-[22px]">close</span>
+            </button>
+          </div>
+          <div id="desktop-cart-items-list" class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-md bg-surface-warm border border-outline-variant">
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-on-surface">Kinnaur Cable-Knit Sweater</span>
+                <span class="font-body text-body-sm text-primary">Only 3 left • Size M</span>
+              </div>
+              <span class="font-title text-title-md text-on-surface tabular-nums">₹4,299</span>
+            </div>
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-md bg-surface-warm border border-outline-variant">
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-on-surface">Ladakh Herringbone Muffler</span>
+                <span class="font-body text-body-sm text-on-surface-variant">Charcoal • Free Size</span>
+              </div>
+              <span class="font-title text-title-md text-on-surface tabular-nums">₹1,699</span>
+            </div>
+          </div>
+        </div>
+        <div class="border-t border-outline-variant pt-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant">Subtotal</span>
+            <span id="desktop-cart-subtotal" class="font-title text-title-lg text-primary tabular-nums">₹5,998</span>
+          </div>
+          <button type="button" onclick="closeCartDrawer()" class="w-full min-h-[48px] px-6 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg">Proceed to Checkout</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Welcome / Exit-Intent Popup -->
+    <div id="welcome-popup" hidden class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal/55">
+      <div role="dialog" aria-modal="true" aria-labelledby="desktop-welcome-title" class="w-full max-w-md bg-surface rounded-md p-8 border border-outline-variant shadow-xl flex flex-col gap-4 relative">
+        <button type="button" onclick="closeWelcomePopup()" aria-label="Close welcome offer" class="absolute top-3 right-3 inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full text-on-surface-variant hover:bg-surface-warm">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+        <span class="self-start inline-flex items-center px-3 py-1 rounded-full bg-accent text-on-accent font-label text-label-sm">Welcome Gift</span>
+        <h2 id="desktop-welcome-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">Get 10% off your first handmade woolen</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Enter your email or WhatsApp number to receive your instant discount code.</p>
+        <form onsubmit="event.preventDefault(); closeWelcomePopup();" class="flex flex-col gap-3">
+          <input type="text" required placeholder="Email or WhatsApp (+91...)" class="w-full min-h-[48px] px-4 py-3 rounded-md bg-surface-warm text-on-surface placeholder:text-outline border border-outline-variant focus:border-primary font-body text-body-md">
+          <button type="submit" class="w-full min-h-[48px] px-6 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg">Claim 10% Off</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let currentSlide = 0;
+    let cartCount = 2;
+    let cartTotal = 5998;
+    function showSlide(index) {
+      const slides = document.querySelectorAll('#desktop-hero-slides > div[data-slide]');
+      currentSlide = (index + slides.length) % slides.length;
+      slides.forEach((s, i) => { s.hidden = i !== currentSlide; });
+    }
+    function nextSlide() { showSlide(currentSlide + 1); }
+    function prevSlide() { showSlide(currentSlide - 1); }
+    function toggleWishlist(btn) {
+      const icon = btn.querySelector('.material-symbols-outlined');
+      const filled = icon.style.fontVariationSettings.includes('1');
+      icon.style.fontVariationSettings = filled ? "'FILL' 0" : "'FILL' 1";
+      btn.classList.toggle('text-primary', !filled);
+    }
+    function openCartDrawer() { document.getElementById('cart-drawer').hidden = false; }
+    function closeCartDrawer() { document.getElementById('cart-drawer').hidden = true; }
+    function addToCart(name, price) {
+      cartCount += 1;
+      cartTotal += price;
+      document.getElementById('desktop-cart-badge').textContent = String(cartCount);
+      document.getElementById('desktop-cart-subtotal').textContent = '₹' + cartTotal.toLocaleString('en-IN');
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-3 p-3.5 rounded-md bg-surface-warm border border-outline-variant';
+      row.innerHTML = '<div class="flex flex-col"><span class="font-title text-title-md text-on-surface"></span><span class="font-body text-body-sm text-on-surface-variant">Just added</span></div><span class="font-title text-title-md text-on-surface tabular-nums"></span>';
+      row.querySelector('span.font-title').textContent = name;
+      row.querySelectorAll('span.font-title')[1].textContent = '₹' + price.toLocaleString('en-IN');
+      document.getElementById('desktop-cart-items-list').prepend(row);
+      openCartDrawer();
+    }
+    function openWelcomePopup() { document.getElementById('welcome-popup').hidden = false; }
+    function closeWelcomePopup() { document.getElementById('welcome-popup').hidden = true; }
+    setTimeout(openWelcomePopup, 5000);
+    document.addEventListener('mouseleave', (e) => { if (e.clientY <= 0) openWelcomePopup(); }, { once: true });
+  </script>
+
+
+</body></html>
