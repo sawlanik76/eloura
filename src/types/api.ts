@@ -121,6 +121,9 @@ export interface UserProfile {
   email: string | null;
   phone: string | null;
   role: 'customer' | 'staff' | 'owner';
+  isActive?: boolean;
+  mfaEnabled?: boolean;
+  lastLoginAt?: string | null;
   loyaltyPoints: number;
   segment: string;
   addresses?: Address[];

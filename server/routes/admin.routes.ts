@@ -1371,4 +1371,311 @@ router.get('/audit-logs', async (_req, res, next) => {
   }
 });
 
+// ==========================================
+// FULL ACCOUNTS & MFA CONTROL CENTER
+// ==========================================
+const accountCreateSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    email: z.string().trim().email().optional().or(z.literal('')),
+    phone: z.string().trim().min(8).max(20).optional().or(z.literal('')),
+    role: z.enum(['customer', 'staff', 'owner']).default('customer'),
+    segment: z.enum(['new', 'repeat', 'vip', 'inactive']).default('new'),
+    loyaltyPoints: z.number().int().min(0).max(100000).default(0),
+  })
+  .refine((d) => Boolean(d.email || d.phone), {
+    message: 'Either email or phone number is required.',
+  });
+
+const accountUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  email: z.string().trim().email().nullable().optional().or(z.literal('')),
+  phone: z.string().trim().min(8).max(20).nullable().optional().or(z.literal('')),
+  role: z.enum(['customer', 'staff', 'owner']).optional(),
+  segment: z.enum(['new', 'repeat', 'vip', 'inactive']).optional(),
+  isActive: z.boolean().optional(),
+  loyaltyPointsDelta: z.number().int().min(-50000).max(50000).optional(),
+  loyaltyReason: z.string().trim().max(160).optional(),
+});
+
+router.get('/accounts', async (req, res, next) => {
+  try {
+    const roleFilter = typeof req.query.role === 'string' && req.query.role !== 'all' ? req.query.role : undefined;
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+
+    const users = await prisma.user.findMany({
+      where: roleFilter ? { role: roleFilter } : undefined,
+      include: {
+        orders: {
+          where: { status: { notIn: ['Cancelled', 'Refunded'] } },
+          select: { grandTotalInr: true },
+        },
+        refreshTokens: {
+          where: { revokedAt: null, expiresAt: { gt: new Date() } },
+          select: { id: true },
+        },
+      },
+      orderBy: [{ role: 'asc' }, { createdAt: 'desc' }],
+    });
+
+    const filtered = users.filter((u) => {
+      if (!q) return true;
+      return (
+        u.name.toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.phone || '').toLowerCase().includes(q)
+      );
+    });
+
+    res.json({
+      accounts: filtered.map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        phone: u.phone,
+        role: u.role,
+        isActive: u.isActive,
+        mfaEnabled: u.mfaEnabled,
+        lastLoginAt: u.lastLoginAt,
+        loyaltyPoints: u.loyaltyPoints,
+        segment: u.segment,
+        orderCount: u.orders.length,
+        lifetimeValueInr: u.orders.reduce((sum, o) => sum + o.grandTotalInr, 0),
+        activeSessionsCount: u.refreshTokens.length,
+        createdAt: u.createdAt,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/accounts', validateBody(accountCreateSchema), async (req, res, next) => {
+  try {
+    const { name, email, phone, role, segment, loyaltyPoints } = req.body;
+    if (['owner', 'staff'].includes(role) && req.user!.role !== 'owner') {
+      throw new AppError(403, 'OWNER_ONLY', 'Only the Store Owner can create Owner or Staff accounts.');
+    }
+
+    const cleanEmail = email ? email.toLowerCase() : null;
+    const cleanPhone = phone || null;
+
+    if (cleanEmail) {
+      const exists = await prisma.user.findUnique({ where: { email: cleanEmail } });
+      if (exists) throw new AppError(409, 'DUPLICATE_EMAIL', 'An account with this email already exists.');
+    }
+    if (cleanPhone) {
+      const exists = await prisma.user.findUnique({ where: { phone: cleanPhone } });
+      if (exists) throw new AppError(409, 'DUPLICATE_PHONE', 'An account with this phone already exists.');
+    }
+
+    const created = await prisma.user.create({
+      data: {
+        name,
+        email: cleanEmail,
+        phone: cleanPhone,
+        role,
+        segment,
+        loyaltyPoints,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        mfaEnabled: true,
+        loyaltyPoints: true,
+        segment: true,
+        createdAt: true,
+      },
+    });
+
+    if (loyaltyPoints > 0) {
+      await prisma.loyaltyTransaction.create({
+        data: {
+          userId: created.id,
+          pointsDelta: loyaltyPoints,
+          reason: `Account created by ${req.user!.name}`,
+        },
+      });
+    }
+
+    await recordAudit(req.user!, 'CREATE_ACCOUNT', 'User', created.id, {
+      role: created.role,
+      email: created.email,
+      phone: created.phone,
+    });
+
+    res.status(201).json({ account: created });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/accounts/:id', validateBody(accountUpdateSchema), async (req, res, next) => {
+  try {
+    const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!target) throw new AppError(404, 'USER_NOT_FOUND', 'Account not found.');
+
+    const { name, email, phone, role, segment, isActive, loyaltyPointsDelta, loyaltyReason } = req.body;
+
+    if (role && role !== target.role) {
+      if (req.user!.role !== 'owner') {
+        throw new AppError(403, 'OWNER_ONLY', 'Only the Store Owner can change account roles.');
+      }
+      if (target.id === req.user!.id && role !== 'owner') {
+        throw new AppError(400, 'CANNOT_DEMOTE_SELF', 'You cannot demote your own Owner account.');
+      }
+    }
+
+    if (isActive === false && target.id === req.user!.id) {
+      throw new AppError(400, 'CANNOT_SUSPEND_SELF', 'You cannot suspend your own active account.');
+    }
+
+    if (target.role === 'owner' && req.user!.role !== 'owner') {
+      throw new AppError(403, 'OWNER_ONLY', 'Staff cannot modify an Owner account.');
+    }
+
+    const nextEmail = email === undefined ? target.email : email ? email.toLowerCase() : null;
+    const nextPhone = phone === undefined ? target.phone : phone || null;
+    if (!nextEmail && !nextPhone) {
+      throw new AppError(400, 'CONTACT_REQUIRED', 'Account must retain at least an email or phone number.');
+    }
+
+    const nextPoints =
+      typeof loyaltyPointsDelta === 'number'
+        ? Math.max(0, target.loyaltyPoints + loyaltyPointsDelta)
+        : target.loyaltyPoints;
+
+    const updated = await prisma.user.update({
+      where: { id: target.id },
+      data: {
+        ...(name !== undefined ? { name } : {}),
+        ...(email !== undefined ? { email: nextEmail } : {}),
+        ...(phone !== undefined ? { phone: nextPhone } : {}),
+        ...(role !== undefined ? { role } : {}),
+        ...(segment !== undefined ? { segment } : {}),
+        ...(isActive !== undefined ? { isActive } : {}),
+        ...(typeof loyaltyPointsDelta === 'number' ? { loyaltyPoints: nextPoints } : {}),
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        mfaEnabled: true,
+        loyaltyPoints: true,
+        segment: true,
+        lastLoginAt: true,
+      },
+    });
+
+    if (typeof loyaltyPointsDelta === 'number' && loyaltyPointsDelta !== 0) {
+      await prisma.loyaltyTransaction.create({
+        data: {
+          userId: target.id,
+          pointsDelta: loyaltyPointsDelta,
+          reason: loyaltyReason || `Admin adjustment by ${req.user!.name}`,
+        },
+      });
+    }
+
+    if (isActive === false) {
+      await prisma.refreshToken.updateMany({
+        where: { userId: target.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+
+    await recordAudit(req.user!, 'UPDATE_ACCOUNT', 'User', target.id, {
+      changes: req.body,
+    });
+
+    res.json({ account: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/accounts/:id/reset-mfa', requireRole(['owner']), async (req, res, next) => {
+  try {
+    const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!target) throw new AppError(404, 'USER_NOT_FOUND', 'Account not found.');
+
+    await prisma.user.update({
+      where: { id: target.id },
+      data: {
+        mfaEnabled: false,
+        mfaSecret: null,
+        mfaBackupCodesJson: null,
+      },
+    });
+
+    await recordAudit(req.user!, 'RESET_ACCOUNT_MFA', 'User', target.id, {
+      email: target.email,
+    });
+
+    res.json({ reset: true, userId: target.id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/accounts/:id/revoke-sessions', async (req, res, next) => {
+  try {
+    const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!target) throw new AppError(404, 'USER_NOT_FOUND', 'Account not found.');
+    if (target.role === 'owner' && req.user!.role !== 'owner') {
+      throw new AppError(403, 'OWNER_ONLY', 'Staff cannot revoke Owner sessions.');
+    }
+
+    const result = await prisma.refreshToken.updateMany({
+      where: { userId: target.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    await recordAudit(req.user!, 'REVOKE_USER_SESSIONS', 'User', target.id, {
+      revokedCount: result.count,
+    });
+
+    res.json({ revokedCount: result.count });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/accounts/:id', requireRole(['owner']), async (req, res, next) => {
+  try {
+    const target = await prisma.user.findUnique({
+      where: { id: req.params.id },
+      include: { _count: { select: { orders: true } } },
+    });
+    if (!target) throw new AppError(404, 'USER_NOT_FOUND', 'Account not found.');
+    if (target.id === req.user!.id) {
+      throw new AppError(400, 'CANNOT_DELETE_SELF', 'You cannot delete your own account.');
+    }
+    if (target._count.orders > 0) {
+      throw new AppError(
+        400,
+        'HAS_ORDERS',
+        'Cannot delete an account with order history. Suspend the account instead.'
+      );
+    }
+
+    await prisma.user.delete({ where: { id: target.id } });
+    await recordAudit(req.user!, 'DELETE_ACCOUNT', 'User', target.id, {
+      email: target.email,
+      role: target.role,
+    });
+
+    res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

@@ -13,6 +13,11 @@ model User {
   email               String?              @unique
   phone               String?              @unique
   role                String               @default("customer") // customer | staff | owner
+  isActive            Boolean              @default(true)
+  mfaEnabled          Boolean              @default(false)
+  mfaSecret           String?
+  mfaBackupCodesJson  String?
+  lastLoginAt         DateTime?
   loyaltyPoints       Int                  @default(0)
   segment             String               @default("new") // new | repeat | vip | inactive
   createdAt           DateTime             @default(now())

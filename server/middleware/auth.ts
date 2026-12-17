@@ -25,6 +25,8 @@ declare global {
         email: string | null;
         phone: string | null;
         role: string;
+        isActive: boolean;
+        mfaEnabled: boolean;
         loyaltyPoints: number;
       };
       guestToken?: string;
@@ -54,6 +56,30 @@ export function clearAuthCookies(req: Request, res: Response) {
   const opts = getCookieOptions(req, 0);
   res.clearCookie('mw_access', opts);
   res.clearCookie('mw_refresh', opts);
+  res.clearCookie('mw_mfa_pending', opts);
+}
+
+export function issueMfaPendingCookie(req: Request, res: Response, userId: string) {
+  const token = jwt.sign({ userId, purpose: 'mfa_pending' }, getJwtSecret(), { expiresIn: '5m' });
+  res.cookie('mw_mfa_pending', token, getCookieOptions(req, 5 * 60 * 1000));
+}
+
+export function readMfaPendingUserId(req: Request): string | null {
+  const token = req.cookies?.mw_mfa_pending;
+  if (!token || typeof token !== 'string') return null;
+  try {
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId?: string; purpose?: string };
+    if (decoded.purpose === 'mfa_pending' && decoded.userId) {
+      return decoded.userId;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearMfaPendingCookie(req: Request, res: Response) {
+  res.clearCookie('mw_mfa_pending', getCookieOptions(req, 0));
 }
 
 export function ensureGuestToken(req: Request, res: Response): string {
@@ -81,9 +107,18 @@ export async function attachSession(req: Request, res: Response, next: NextFunct
         const decoded = jwt.verify(token, getJwtSecret()) as AuthTokenPayload;
         const dbUser = await prisma.user.findUnique({
           where: { id: decoded.userId },
-          select: { id: true, name: true, email: true, phone: true, role: true, loyaltyPoints: true },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            role: true,
+            isActive: true,
+            mfaEnabled: true,
+            loyaltyPoints: true,
+          },
         });
-        if (dbUser) {
+        if (dbUser && dbUser.isActive) {
           req.user = dbUser;
         }
       } catch {
@@ -95,13 +130,15 @@ export async function attachSession(req: Request, res: Response, next: NextFunct
             where: { tokenHash },
             include: { user: true },
           });
-          if (stored && !stored.revokedAt && stored.expiresAt > new Date()) {
+          if (stored && !stored.revokedAt && stored.expiresAt > new Date() && stored.user.isActive) {
             req.user = {
               id: stored.user.id,
               name: stored.user.name,
               email: stored.user.email,
               phone: stored.user.phone,
               role: stored.user.role,
+              isActive: stored.user.isActive,
+              mfaEnabled: stored.user.mfaEnabled,
               loyaltyPoints: stored.user.loyaltyPoints,
             };
             const newAccess = jwt.sign(

@@ -19,9 +19,11 @@ import {
   AdminReportsView,
   AdminSettingsView,
 } from '../components/admin/AdminCatalogOrgModules';
+import { AdminAccountsControlView } from '../components/admin/AdminAccountsModule';
 import {
   formatInr,
   getStatusBadgeClass,
+  type AdminAccountItem,
   type AdminOrder,
   type AdminSection,
   type DashboardResponse,
@@ -40,6 +42,7 @@ const NAV_ITEMS: Array<{ id: AdminSection; label: string; icon: string }> = [
   { id: 'products', label: 'Products', icon: 'checkroom' },
   { id: 'hrms', label: 'HRMS & Staff', icon: 'badge' },
   { id: 'customers', label: 'Customers CRM', icon: 'group' },
+  { id: 'accounts', label: 'Accounts & MFA', icon: 'manage_accounts' },
   { id: 'shipping', label: 'Shipping & Returns', icon: 'local_shipping' },
   { id: 'reports', label: 'Reports', icon: 'bar_chart' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
@@ -49,7 +52,9 @@ function StaffLoginGate() {
   const { refreshUser, notify } = useStore();
   const [identifier, setIdentifier] = useState('owner@eloura.in');
   const [otp, setOtp] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [mfaRequired, setMfaRequired] = useState(false);
   const [devHint, setDevHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -64,6 +69,7 @@ function StaffLoginGate() {
       });
       setIdentifier(idVal);
       setOtpSent(true);
+      setMfaRequired(false);
       setDevHint(res.devOtpHint || null);
       if (res.devOtpHint) setOtp(res.devOtpHint);
       notify('success', `OTP sent to ${idVal}`);
@@ -78,14 +84,37 @@ function StaffLoginGate() {
     e.preventDefault();
     setBusy(true);
     try {
-      await apiRequest('/auth/verify-otp', {
+      const res = await apiRequest<{ mfaRequired?: boolean }>('/auth/verify-otp', {
         method: 'POST',
         body: JSON.stringify({ identifier, code: otp }),
       });
+      if (res.mfaRequired) {
+        setMfaRequired(true);
+        setMfaCode('');
+        notify('info', 'Enter your 6-digit Google Authenticator code.');
+        return;
+      }
       await refreshUser();
       notify('success', 'Signed in to Eloura Operations Console.');
     } catch (err) {
       notify('error', err instanceof ApiError ? err.message : 'Invalid OTP.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verifyMfa = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await apiRequest('/auth/mfa/verify', {
+        method: 'POST',
+        body: JSON.stringify({ code: mfaCode }),
+      });
+      await refreshUser();
+      notify('success', 'MFA verified. Welcome to Eloura Operations Console.');
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Invalid Google Authenticator code.');
     } finally {
       setBusy(false);
     }
@@ -132,7 +161,41 @@ function StaffLoginGate() {
             </button>
           </div>
 
-          {!otpSent ? (
+          {mfaRequired ? (
+            <form onSubmit={verifyMfa} className="flex flex-col gap-3">
+              <div className="p-3 rounded-md bg-secondary-container/60 border border-outline-variant text-[12px] text-on-surface">
+                <strong>Google Authenticator Required:</strong> Enter the 6-digit code from your Authenticator app (or a backup code).
+              </div>
+              <input
+                type="text"
+                required
+                maxLength={12}
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value.toUpperCase())}
+                placeholder="6-digit Authenticator code"
+                className="min-h-[44px] px-3.5 rounded-md bg-surface-warm border border-outline-variant font-mono text-[16px] tracking-widest text-center"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMfaRequired(false);
+                    setOtpSent(false);
+                  }}
+                  className="px-4 min-h-[44px] rounded-md bg-surface-warm border border-outline-variant text-[13px] font-semibold cursor-pointer"
+                >
+                  Start Over
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="flex-1 min-h-[44px] rounded-md bg-primary text-on-primary font-label text-[14px] font-semibold hover:opacity-95 cursor-pointer"
+                >
+                  {busy ? 'Verifying MFA...' : 'Verify & Enter Console'}
+                </button>
+              </div>
+            </form>
+          ) : !otpSent ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -261,6 +324,7 @@ export function AdminPage() {
       createdAt: string;
     }>
   >([]);
+  const [accounts, setAccounts] = useState<AdminAccountItem[]>([]);
   const [reportSummary, setReportSummary] = useState<{
     grossSalesInr: number;
     totalGstCollectedInr: number;
@@ -398,6 +462,12 @@ export function AdminPage() {
     setCustomers(res.customers);
   }, [isAuthorized]);
 
+  const loadAccounts = useCallback(async () => {
+    if (!isAuthorized) return;
+    const res = await apiRequest<{ accounts: AdminAccountItem[] }>('/admin/accounts');
+    setAccounts(res.accounts);
+  }, [isAuthorized]);
+
   const loadReports = useCallback(async () => {
     if (!isAuthorized) return;
     const [repRes, logRes] = await Promise.all([
@@ -432,6 +502,7 @@ export function AdminPage() {
     if (section === 'products') await loadProducts();
     if (section === 'hrms') await loadStaff();
     if (section === 'customers') await loadCustomers();
+    if (section === 'accounts') await loadAccounts();
     if (section === 'reports') await loadReports();
     if (section === 'settings') await loadSettings();
   }, [
@@ -445,6 +516,7 @@ export function AdminPage() {
     loadProducts,
     loadStaff,
     loadCustomers,
+    loadAccounts,
     loadReports,
     loadSettings,
   ]);
@@ -466,6 +538,7 @@ export function AdminPage() {
     if (section === 'products') void loadProducts();
     if (section === 'hrms') void loadStaff();
     if (section === 'customers') void loadCustomers();
+    if (section === 'accounts') void loadAccounts();
     if (section === 'shipping') void loadOrders();
     if (section === 'reports') void loadReports();
     if (section === 'settings') void loadSettings();
@@ -478,6 +551,7 @@ export function AdminPage() {
     loadProducts,
     loadStaff,
     loadCustomers,
+    loadAccounts,
     loadReports,
     loadSettings,
   ]);
@@ -949,6 +1023,26 @@ export function AdminPage() {
           </div>
         </header>
 
+        {/* MFA Setup Alert for Staff / Owner */}
+        {user && !user.mfaEnabled && section !== 'accounts' && (
+          <div className="mx-6 mt-4 p-3.5 rounded-md bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-[13px] text-amber-950">
+              <span className="material-symbols-outlined text-[20px] text-amber-700">shield</span>
+              <span>
+                <strong>Google Authenticator MFA is not enabled</strong> on your {user.role} account. Enable 2FA to
+                secure operations access.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateTo('accounts')}
+              className="px-3.5 py-1.5 rounded bg-amber-700 text-white text-[12px] font-semibold hover:bg-amber-800 cursor-pointer"
+            >
+              Setup Google Authenticator →
+            </button>
+          </div>
+        )}
+
         {/* Active View Content */}
         {section === 'dashboard' && (
           <AdminDashboardView
@@ -1093,6 +1187,10 @@ export function AdminPage() {
         )}
 
         {section === 'reports' && <AdminReportsView summary={reportSummary} auditLogs={auditLogs} />}
+
+        {section === 'accounts' && (
+          <AdminAccountsControlView accounts={accounts} onRefresh={loadAccounts} />
+        )}
 
         {section === 'settings' && (
           <AdminSettingsView

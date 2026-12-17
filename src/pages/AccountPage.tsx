@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest, ApiError } from '../lib/api';
 import { useStore } from '../context/StoreContext';
 import type { Order } from '../types/api';
+import { MfaSetupCard } from '../components/MfaSetupCard';
 
 export function AccountPage() {
   const { user, authLoading, refreshUser, logout, notify } = useStore();
@@ -222,6 +223,8 @@ export function AccountPage() {
               ))}
             </div>
           </div>
+
+          <MfaSetupCard />
         </div>
       </div>
     </div>

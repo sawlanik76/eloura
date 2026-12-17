@@ -7,10 +7,11 @@ export function LoginPage() {
   const { refreshUser, refreshCart, refreshWishlist, notify } = useStore();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<'identifier' | 'otp'>('identifier');
+  const [step, setStep] = useState<'identifier' | 'otp' | 'mfa'>('identifier');
   const [identifier, setIdentifier] = useState('');
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
   const [devHint, setDevHint] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -44,10 +45,15 @@ export function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await apiRequest<{ user: { role: string; name: string } }>('/auth/verify-otp', {
+      const res = await apiRequest<{ mfaRequired?: boolean; user: { role: string; name: string } }>('/auth/verify-otp', {
         method: 'POST',
         body: JSON.stringify({ identifier, code, ...(name.trim() ? { name: name.trim() } : {}) }),
       });
+      if (res.mfaRequired) {
+        setStep('mfa');
+        notify('info', 'Enter your 6-digit Google Authenticator code.');
+        return;
+      }
       await Promise.all([refreshUser(), refreshCart(), refreshWishlist()]);
       notify('success', `Welcome back, ${res.user.name}!`);
       if (['owner', 'staff'].includes(res.user.role)) {
@@ -62,18 +68,48 @@ export function LoginPage() {
     }
   };
 
+  const handleMfaSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const res = await apiRequest<{ user: { role: string; name: string } }>('/auth/mfa/verify', {
+        method: 'POST',
+        body: JSON.stringify({ code: mfaCode }),
+      });
+      await Promise.all([refreshUser(), refreshCart(), refreshWishlist()]);
+      notify('success', `MFA verified. Welcome back, ${res.user.name}!`);
+      if (['owner', 'staff'].includes(res.user.role)) {
+        navigate('/admin');
+      } else {
+        navigate('/account');
+      }
+    } catch (err) {
+      notify('error', err instanceof ApiError ? err.message : 'Invalid authenticator code.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="max-w-md mx-auto w-full px-4 py-12 sm:py-16">
       <div className="bg-surface-warm p-6 sm:p-8 rounded-md border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.06)] flex flex-col gap-5">
         <div>
-          <span className="text-xs font-semibold text-primary">Passwordless Sign In</span>
+          <span className="text-xs font-semibold text-primary">
+            {step === 'mfa' ? 'Two-Factor Authentication' : 'Passwordless Sign In'}
+          </span>
           <h1 className="font-display text-[28px] font-semibold text-on-surface mt-1">
-            {step === 'identifier' ? 'Sign In with OTP' : 'Enter 6-Digit Code'}
+            {step === 'identifier'
+              ? 'Sign In with OTP'
+              : step === 'otp'
+                ? 'Enter 6-Digit Code'
+                : 'Google Authenticator'}
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
             {step === 'identifier'
               ? 'Sign in using your email or Indian mobile number. Your shopping bag merges automatically.'
-              : `Verification code sent to ${identifier}`}
+              : step === 'otp'
+                ? `Verification code sent to ${identifier}`
+                : 'Enter the 6-digit code from Google Authenticator (or an 8-character backup code).'}
           </p>
         </div>
 
@@ -95,7 +131,7 @@ export function LoginPage() {
               {loading ? 'Sending OTP...' : 'Send Verification OTP'}
             </button>
           </form>
-        ) : (
+        ) : step === 'otp' ? (
           <form onSubmit={handleVerifySubmit} className="flex flex-col gap-4">
             {devHint && (
               <div className="p-3 rounded-sm bg-secondary-container border border-outline-variant text-xs text-on-secondary-container">
@@ -131,6 +167,35 @@ export function LoginPage() {
               className="text-xs text-on-surface-variant hover:underline"
             >
               Use another email or mobile number
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleMfaSubmit} className="flex flex-col gap-4">
+            <input
+              type="text"
+              required
+              maxLength={12}
+              value={mfaCode}
+              onChange={(e) => setMfaCode(e.target.value.toUpperCase())}
+              placeholder="6-digit code or backup code"
+              className="min-h-[48px] px-4 rounded-md bg-surface border border-outline-variant text-base font-mono tracking-widest text-center"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="min-h-[48px] rounded-md bg-primary text-on-primary font-label text-sm font-semibold hover:opacity-95 disabled:opacity-50"
+            >
+              {loading ? 'Verifying MFA...' : 'Verify Authenticator'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMfaCode('');
+                setStep('identifier');
+              }}
+              className="text-xs text-on-surface-variant hover:underline"
+            >
+              Start over
             </button>
           </form>
         )}

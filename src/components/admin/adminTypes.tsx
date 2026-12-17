@@ -9,9 +9,27 @@ export type AdminSection =
   | 'products'
   | 'hrms'
   | 'customers'
+  | 'accounts'
   | 'shipping'
   | 'reports'
   | 'settings';
+
+export interface AdminAccountItem {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: 'customer' | 'staff' | 'owner';
+  isActive: boolean;
+  mfaEnabled: boolean;
+  lastLoginAt: string | null;
+  loyaltyPoints: number;
+  segment: string;
+  orderCount: number;
+  lifetimeValueInr: number;
+  activeSessionsCount: number;
+  createdAt: string;
+}
 
 export interface AdminOrder extends Order {
   packedBy?: string | null;

@@ -7,9 +7,20 @@ import { AppError } from '../utils/errors.ts';
 import { validateBody } from '../middleware/validate.ts';
 import {
   clearAuthCookies,
+  clearMfaPendingCookie,
   issueAuthCookies,
+  issueMfaPendingCookie,
+  readMfaPendingUserId,
   requireAuth,
 } from '../middleware/auth.ts';
+import {
+  buildOtpAuthUri,
+  buildQrCodeDataUrl,
+  generateBackupCodes,
+  generateBase32Secret,
+  hashBackupCode,
+  verifyTotpCode,
+} from '../utils/totp.ts';
 import { notificationService } from '../services/notification.service.ts';
 import { cartService } from '../services/cart.service.ts';
 
@@ -155,6 +166,27 @@ router.post('/verify-otp', otpLimiter, validateBody(verifyOtpSchema), async (req
       });
     }
 
+    if (!user.isActive) {
+      throw new AppError(403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended. Please contact the store owner.');
+    }
+
+    // Enforce Google Authenticator MFA when enabled for owner/staff (or any user with MFA enabled)
+    if (user.mfaEnabled && user.mfaSecret) {
+      issueMfaPendingCookie(req, res, user.id);
+      res.json({
+        mfaRequired: true,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+          mfaEnabled: true,
+        },
+      });
+      return;
+    }
+
     const refreshPlain = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(refreshPlain).digest('hex');
     await prisma.refreshToken.create({
@@ -163,6 +195,10 @@ router.post('/verify-otp', otpLimiter, validateBody(verifyOtpSchema), async (req
         tokenHash,
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },
+    });
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
     });
 
     await cartService.mergeGuestCartToUser(req.guestToken, user.id);
@@ -175,12 +211,16 @@ router.post('/verify-otp', otpLimiter, validateBody(verifyOtpSchema), async (req
     );
 
     res.json({
+      mfaRequired: false,
+      mfaSetupRecommended: ['owner', 'staff'].includes(user.role) && !user.mfaEnabled,
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
         phone: user.phone,
         role: user.role,
+        isActive: user.isActive,
+        mfaEnabled: user.mfaEnabled,
         loyaltyPoints: user.loyaltyPoints,
         segment: user.segment,
       },
@@ -189,6 +229,174 @@ router.post('/verify-otp', otpLimiter, validateBody(verifyOtpSchema), async (req
     next(err);
   }
 });
+
+router.post(
+  '/mfa/verify',
+  otpLimiter,
+  validateBody(z.object({ code: z.string().trim().min(6).max(12) })),
+  async (req, res, next) => {
+    try {
+      const pendingUserId = readMfaPendingUserId(req);
+      if (!pendingUserId) {
+        throw new AppError(401, 'MFA_SESSION_EXPIRED', 'MFA session expired. Please verify OTP again.');
+      }
+
+      const user = await prisma.user.findUnique({ where: { id: pendingUserId } });
+      if (!user || !user.isActive) {
+        throw new AppError(403, 'ACCOUNT_SUSPENDED', 'Account not found or suspended.');
+      }
+      if (!user.mfaEnabled || !user.mfaSecret) {
+        throw new AppError(400, 'MFA_NOT_ENABLED', 'MFA is not enabled for this account.');
+      }
+
+      const rawCode = req.body.code.trim();
+      let verified = verifyTotpCode(user.mfaSecret, rawCode);
+
+      // Allow single-use backup code fallback
+      if (!verified && user.mfaBackupCodesJson) {
+        const storedHashes = JSON.parse(user.mfaBackupCodesJson) as string[];
+        const targetHash = hashBackupCode(rawCode);
+        const matchIdx = storedHashes.indexOf(targetHash);
+        if (matchIdx !== -1) {
+          verified = true;
+          storedHashes.splice(matchIdx, 1);
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { mfaBackupCodesJson: JSON.stringify(storedHashes) },
+          });
+        }
+      }
+
+      if (!verified) {
+        throw new AppError(400, 'INVALID_MFA_CODE', 'Invalid Google Authenticator or backup code.');
+      }
+
+      clearMfaPendingCookie(req, res);
+
+      const refreshPlain = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(refreshPlain).digest('hex');
+      await prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        },
+      });
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { lastLoginAt: new Date() },
+      });
+
+      await cartService.mergeGuestCartToUser(req.guestToken, user.id);
+
+      issueAuthCookies(
+        req,
+        res,
+        { userId: user.id, role: user.role, email: user.email },
+        refreshPlain
+      );
+
+      res.json({
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+          isActive: user.isActive,
+          mfaEnabled: user.mfaEnabled,
+          loyaltyPoints: user.loyaltyPoints,
+          segment: user.segment,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post('/mfa/setup', requireAuth, async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+    if (!user) throw new AppError(404, 'USER_NOT_FOUND', 'User not found.');
+
+    const secret = generateBase32Secret(20);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { mfaSecret: secret },
+    });
+
+    const label = user.email || user.phone || user.name;
+    const otpauthUrl = buildOtpAuthUri(label, secret, 'Eloura');
+    const qrCodeDataUrl = await buildQrCodeDataUrl(otpauthUrl);
+
+    res.json({ secret, otpauthUrl, qrCodeDataUrl });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post(
+  '/mfa/enable',
+  requireAuth,
+  validateBody(z.object({ code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code from Google Authenticator') })),
+  async (req, res, next) => {
+    try {
+      const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+      if (!user || !user.mfaSecret) {
+        throw new AppError(400, 'MFA_SETUP_REQUIRED', 'Start MFA setup first to generate a QR code.');
+      }
+
+      if (!verifyTotpCode(user.mfaSecret, req.body.code)) {
+        throw new AppError(400, 'INVALID_MFA_CODE', 'Code did not match. Check your phone clock and try again.');
+      }
+
+      const { plain, hashed } = generateBackupCodes(8);
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          mfaEnabled: true,
+          mfaBackupCodesJson: JSON.stringify(hashed),
+        },
+      });
+
+      res.json({ mfaEnabled: true, backupCodes: plain });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  '/mfa/disable',
+  requireAuth,
+  validateBody(z.object({ code: z.string().trim().min(6).max(12) })),
+  async (req, res, next) => {
+    try {
+      const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+      if (!user || !user.mfaEnabled || !user.mfaSecret) {
+        throw new AppError(400, 'MFA_NOT_ENABLED', 'MFA is not currently enabled.');
+      }
+
+      if (!verifyTotpCode(user.mfaSecret, req.body.code)) {
+        throw new AppError(400, 'INVALID_MFA_CODE', 'Invalid Google Authenticator code.');
+      }
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          mfaEnabled: false,
+          mfaSecret: null,
+          mfaBackupCodesJson: null,
+        },
+      });
+
+      res.json({ mfaEnabled: false });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 router.post('/logout', async (req, res, next) => {
   try {
@@ -215,7 +423,19 @@ router.get('/me', async (req, res, next) => {
     }
     const full = await prisma.user.findUnique({
       where: { id: req.user.id },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        mfaEnabled: true,
+        lastLoginAt: true,
+        loyaltyPoints: true,
+        segment: true,
+        createdAt: true,
+        updatedAt: true,
         addresses: { orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }] },
         loyaltyTransactions: { orderBy: { createdAt: 'desc' }, take: 20 },
       },
