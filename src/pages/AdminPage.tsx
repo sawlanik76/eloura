@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom';
 import { apiRequest, ApiError } from '../lib/api';
 import { useStore } from '../context/StoreContext';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 import { AdminDashboardView } from '../components/admin/AdminDashboardView';
 import {
   AdminBarcodeLabelsView,
@@ -19,11 +20,9 @@ import {
   AdminReportsView,
   AdminSettingsView,
 } from '../components/admin/AdminCatalogOrgModules';
-import { AdminAccountsControlView } from '../components/admin/AdminAccountsModule';
 import {
   formatInr,
   getStatusBadgeClass,
-  type AdminAccountItem,
   type AdminOrder,
   type AdminSection,
   type DashboardResponse,
@@ -42,7 +41,6 @@ const NAV_ITEMS: Array<{ id: AdminSection; label: string; icon: string }> = [
   { id: 'products', label: 'Products', icon: 'checkroom' },
   { id: 'hrms', label: 'HRMS & Staff', icon: 'badge' },
   { id: 'customers', label: 'Customers CRM', icon: 'group' },
-  { id: 'accounts', label: 'Accounts & MFA', icon: 'manage_accounts' },
   { id: 'shipping', label: 'Shipping & Returns', icon: 'local_shipping' },
   { id: 'reports', label: 'Reports', icon: 'bar_chart' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
@@ -52,28 +50,44 @@ function StaffLoginGate() {
   const { refreshUser, notify } = useStore();
   const [identifier, setIdentifier] = useState('owner@eloura.in');
   const [otp, setOtp] = useState('');
-  const [mfaCode, setMfaCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaStep, setMfaStep] = useState(false);
+  const [mfaChallengeToken, setMfaChallengeToken] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [devHint, setDevHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const handleTurnstileToken = useCallback((token: string) => setTurnstileToken(token), []);
+  const handleTurnstileConfig = useCallback((enabled: boolean) => setTurnstileEnabled(enabled), []);
 
   const requestOtp = async (target?: string) => {
     const idVal = (target ?? identifier).trim();
     if (!idVal) return;
+    if (turnstileEnabled && !turnstileToken) {
+      notify('error', 'Please complete the Cloudflare security check first.');
+      return;
+    }
     setBusy(true);
     try {
       const res = await apiRequest<{ sent: boolean; devOtpHint?: string }>('/auth/send-otp', {
         method: 'POST',
-        body: JSON.stringify({ identifier: idVal }),
+        body: JSON.stringify({
+          identifier: idVal,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
       });
       setIdentifier(idVal);
       setOtpSent(true);
-      setMfaRequired(false);
+      setMfaStep(false);
       setDevHint(res.devOtpHint || null);
       if (res.devOtpHint) setOtp(res.devOtpHint);
+      setTurnstileResetKey((k) => k + 1);
       notify('success', `OTP sent to ${idVal}`);
     } catch (err) {
+      setTurnstileResetKey((k) => k + 1);
       notify('error', err instanceof ApiError ? err.message : 'Unable to send OTP.');
     } finally {
       setBusy(false);
@@ -84,14 +98,15 @@ function StaffLoginGate() {
     e.preventDefault();
     setBusy(true);
     try {
-      const res = await apiRequest<{ mfaRequired?: boolean }>('/auth/verify-otp', {
+      const res = await apiRequest<{ mfaRequired?: boolean; mfaChallengeToken?: string }>('/auth/verify-otp', {
         method: 'POST',
         body: JSON.stringify({ identifier, code: otp }),
       });
-      if (res.mfaRequired) {
-        setMfaRequired(true);
+      if (res.mfaRequired && res.mfaChallengeToken) {
+        setMfaChallengeToken(res.mfaChallengeToken);
         setMfaCode('');
-        notify('info', 'Enter your 6-digit Google Authenticator code.');
+        setMfaStep(true);
+        notify('info', 'Enter your Google Authenticator 6-digit code.');
         return;
       }
       await refreshUser();
@@ -107,12 +122,12 @@ function StaffLoginGate() {
     e.preventDefault();
     setBusy(true);
     try {
-      await apiRequest('/auth/mfa/verify', {
+      await apiRequest('/auth/verify-mfa', {
         method: 'POST',
-        body: JSON.stringify({ code: mfaCode }),
+        body: JSON.stringify({ mfaChallengeToken, code: mfaCode }),
       });
       await refreshUser();
-      notify('success', 'MFA verified. Welcome to Eloura Operations Console.');
+      notify('success', 'Signed in to Eloura Operations Console.');
     } catch (err) {
       notify('error', err instanceof ApiError ? err.message : 'Invalid Google Authenticator code.');
     } finally {
@@ -142,56 +157,62 @@ function StaffLoginGate() {
             poly bag packing, wool inventory, and HRMS.
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void requestOtp('owner@eloura.in')}
-              className="flex-1 px-3 py-2 rounded-md bg-surface-warm border border-outline-variant text-[12px] font-label font-semibold text-on-surface hover:border-primary cursor-pointer"
-            >
-              Owner Demo OTP
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void requestOtp('staff@eloura.in')}
-              className="flex-1 px-3 py-2 rounded-md bg-surface-warm border border-outline-variant text-[12px] font-label font-semibold text-on-surface hover:border-primary cursor-pointer"
-            >
-              Staff Demo OTP
-            </button>
-          </div>
+          {!otpSent && !mfaStep && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy || (turnstileEnabled && !turnstileToken)}
+                onClick={() => void requestOtp('owner@eloura.in')}
+                className="flex-1 px-3 py-2 rounded-md bg-surface-warm border border-outline-variant text-[12px] font-label font-semibold text-on-surface hover:border-primary disabled:opacity-50 cursor-pointer"
+              >
+                Owner Demo OTP
+              </button>
+              <button
+                type="button"
+                disabled={busy || (turnstileEnabled && !turnstileToken)}
+                onClick={() => void requestOtp('staff@eloura.in')}
+                className="flex-1 px-3 py-2 rounded-md bg-surface-warm border border-outline-variant text-[12px] font-label font-semibold text-on-surface hover:border-primary disabled:opacity-50 cursor-pointer"
+              >
+                Staff Demo OTP
+              </button>
+            </div>
+          )}
 
-          {mfaRequired ? (
+          {mfaStep ? (
             <form onSubmit={verifyMfa} className="flex flex-col gap-3">
-              <div className="p-3 rounded-md bg-secondary-container/60 border border-outline-variant text-[12px] text-on-surface">
-                <strong>Google Authenticator Required:</strong> Enter the 6-digit code from your Authenticator app (or a backup code).
+              <div className="text-[12px] text-on-surface-variant flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px] text-primary">phonelink_lock</span>
+                <span>Enter 6-digit <strong>Google Authenticator</strong> code for {identifier}</span>
               </div>
               <input
                 type="text"
                 required
-                maxLength={12}
+                autoFocus
+                maxLength={6}
+                inputMode="numeric"
                 value={mfaCode}
-                onChange={(e) => setMfaCode(e.target.value.toUpperCase())}
-                placeholder="6-digit Authenticator code"
-                className="min-h-[44px] px-3.5 rounded-md bg-surface-warm border border-outline-variant font-mono text-[16px] tracking-widest text-center"
+                onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="000000"
+                className="min-h-[48px] px-3.5 rounded-md bg-surface-warm border border-outline-variant font-mono text-[18px] tracking-[0.35em] text-center"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    setMfaRequired(false);
+                    setMfaStep(false);
                     setOtpSent(false);
+                    setMfaChallengeToken('');
                   }}
                   className="px-4 min-h-[44px] rounded-md bg-surface-warm border border-outline-variant text-[13px] font-semibold cursor-pointer"
                 >
-                  Start Over
+                  Back
                 </button>
                 <button
                   type="submit"
-                  disabled={busy}
-                  className="flex-1 min-h-[44px] rounded-md bg-primary text-on-primary font-label text-[14px] font-semibold hover:opacity-95 cursor-pointer"
+                  disabled={busy || mfaCode.length !== 6}
+                  className="flex-1 min-h-[44px] rounded-md bg-primary text-on-primary font-label text-[14px] font-semibold hover:opacity-95 disabled:opacity-50 cursor-pointer"
                 >
-                  {busy ? 'Verifying MFA...' : 'Verify & Enter Console'}
+                  {busy ? 'Verifying MFA...' : 'Verify Authenticator'}
                 </button>
               </div>
             </form>
@@ -211,10 +232,15 @@ function StaffLoginGate() {
                 onChange={(e) => setIdentifier(e.target.value)}
                 className="min-h-[44px] px-3.5 rounded-md bg-surface-warm border border-outline-variant text-[14px]"
               />
+              <TurnstileWidget
+                onTokenChange={handleTurnstileToken}
+                onConfigLoaded={handleTurnstileConfig}
+                resetTrigger={turnstileResetKey}
+              />
               <button
                 type="submit"
-                disabled={busy}
-                className="min-h-[44px] rounded-md bg-primary text-on-primary font-label text-[14px] font-semibold hover:opacity-95 cursor-pointer"
+                disabled={busy || (turnstileEnabled && !turnstileToken)}
+                className="min-h-[44px] rounded-md bg-primary text-on-primary font-label text-[14px] font-semibold hover:opacity-95 disabled:opacity-50 cursor-pointer"
               >
                 {busy ? 'Sending OTP...' : 'Send Login OTP'}
               </button>
@@ -301,7 +327,17 @@ export function AdminPage() {
       variants: Array<{ id: string; sku: string; stock: number; size: string; colorName: string }>;
     }>
   >([]);
-  const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
+  const [categories, setCategories] = useState<
+    Array<{
+      id: string;
+      name: string;
+      slug: string;
+      description: string;
+      imageUrl: string;
+      sortOrder: number;
+      productCount: number;
+    }>
+  >([]);
   const [staff, setStaff] = useState<StaffMemberItem[]>([]);
   const [staffSummary, setStaffSummary] = useState({
     total: 0,
@@ -324,7 +360,6 @@ export function AdminPage() {
       createdAt: string;
     }>
   >([]);
-  const [accounts, setAccounts] = useState<AdminAccountItem[]>([]);
   const [reportSummary, setReportSummary] = useState<{
     grossSalesInr: number;
     totalGstCollectedInr: number;
@@ -443,7 +478,7 @@ export function AdminPage() {
     if (!isAuthorized) return;
     const [prodRes, catRes] = await Promise.all([
       apiRequest<{ products: typeof products }>('/admin/products'),
-      apiRequest<{ categories: Array<{ id: string; name: string }> }>('/catalog/categories'),
+      apiRequest<{ categories: typeof categories }>('/admin/categories'),
     ]);
     setProducts(prodRes.products);
     setCategories(catRes.categories);
@@ -460,12 +495,6 @@ export function AdminPage() {
     if (!isAuthorized) return;
     const res = await apiRequest<{ customers: typeof customers }>('/admin/customers');
     setCustomers(res.customers);
-  }, [isAuthorized]);
-
-  const loadAccounts = useCallback(async () => {
-    if (!isAuthorized) return;
-    const res = await apiRequest<{ accounts: AdminAccountItem[] }>('/admin/accounts');
-    setAccounts(res.accounts);
   }, [isAuthorized]);
 
   const loadReports = useCallback(async () => {
@@ -502,7 +531,6 @@ export function AdminPage() {
     if (section === 'products') await loadProducts();
     if (section === 'hrms') await loadStaff();
     if (section === 'customers') await loadCustomers();
-    if (section === 'accounts') await loadAccounts();
     if (section === 'reports') await loadReports();
     if (section === 'settings') await loadSettings();
   }, [
@@ -516,7 +544,6 @@ export function AdminPage() {
     loadProducts,
     loadStaff,
     loadCustomers,
-    loadAccounts,
     loadReports,
     loadSettings,
   ]);
@@ -538,7 +565,6 @@ export function AdminPage() {
     if (section === 'products') void loadProducts();
     if (section === 'hrms') void loadStaff();
     if (section === 'customers') void loadCustomers();
-    if (section === 'accounts') void loadAccounts();
     if (section === 'shipping') void loadOrders();
     if (section === 'reports') void loadReports();
     if (section === 'settings') void loadSettings();
@@ -551,7 +577,6 @@ export function AdminPage() {
     loadProducts,
     loadStaff,
     loadCustomers,
-    loadAccounts,
     loadReports,
     loadSettings,
   ]);
@@ -1023,26 +1048,6 @@ export function AdminPage() {
           </div>
         </header>
 
-        {/* MFA Setup Alert for Staff / Owner */}
-        {user && !user.mfaEnabled && section !== 'accounts' && (
-          <div className="mx-6 mt-4 p-3.5 rounded-md bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-[13px] text-amber-950">
-              <span className="material-symbols-outlined text-[20px] text-amber-700">shield</span>
-              <span>
-                <strong>Google Authenticator MFA is not enabled</strong> on your {user.role} account. Enable 2FA to
-                secure operations access.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigateTo('accounts')}
-              className="px-3.5 py-1.5 rounded bg-amber-700 text-white text-[12px] font-semibold hover:bg-amber-800 cursor-pointer"
-            >
-              Setup Google Authenticator →
-            </button>
-          </div>
-        )}
-
         {/* Active View Content */}
         {section === 'dashboard' && (
           <AdminDashboardView
@@ -1144,6 +1149,39 @@ export function AdminPage() {
               notify('info', 'Product archived.');
               await loadProducts();
             }}
+            onCreateCategory={async (payload) => {
+              try {
+                await apiRequest('/admin/categories', {
+                  method: 'POST',
+                  body: JSON.stringify(payload),
+                });
+                notify('success', `Category "${payload.name}" created and synced to storefront.`);
+                await loadProducts();
+              } catch (err) {
+                notify('error', err instanceof ApiError ? err.message : 'Failed to create category.');
+              }
+            }}
+            onUpdateCategory={async (id, payload) => {
+              try {
+                await apiRequest(`/admin/categories/${id}`, {
+                  method: 'PATCH',
+                  body: JSON.stringify(payload),
+                });
+                notify('success', 'Category updated on storefront.');
+                await loadProducts();
+              } catch (err) {
+                notify('error', err instanceof ApiError ? err.message : 'Failed to update category.');
+              }
+            }}
+            onDeleteCategory={async (id) => {
+              try {
+                await apiRequest(`/admin/categories/${id}`, { method: 'DELETE' });
+                notify('info', 'Category deleted.');
+                await loadProducts();
+              } catch (err) {
+                notify('error', err instanceof ApiError ? err.message : 'Could not delete category.');
+              }
+            }}
           />
         )}
 
@@ -1187,10 +1225,6 @@ export function AdminPage() {
         )}
 
         {section === 'reports' && <AdminReportsView summary={reportSummary} auditLogs={auditLogs} />}
-
-        {section === 'accounts' && (
-          <AdminAccountsControlView accounts={accounts} onRefresh={loadAccounts} />
-        )}
 
         {section === 'settings' && (
           <AdminSettingsView

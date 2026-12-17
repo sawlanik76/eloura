@@ -4,7 +4,19 @@ export interface Category {
   slug: string;
   description: string;
   imageUrl: string;
+  sortOrder?: number;
   productCount: number;
+}
+
+export interface ColorFacet {
+  name: string;
+  hex: string;
+  count: number;
+}
+
+export interface CatalogFacets {
+  colors: ColorFacet[];
+  sizes: { name: string; count: number }[];
 }
 
 export interface ProductVariant {

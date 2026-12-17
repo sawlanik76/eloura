@@ -186,7 +186,7 @@ export function HomePage() {
               </p>
             </div>
             <Link to="/shop" className="font-label text-[14px] font-semibold text-primary hover:underline">
-              Explore all 24 woolens
+              Explore all {categories.reduce((sum, c) => sum + c.productCount, 0) || 'our'} woolens
             </Link>
           </div>
 

@@ -929,6 +929,140 @@ router.delete('/staff/:id', async (req, res, next) => {
   }
 });
 
+// Categories CRUD (Synced to Storefront)
+router.get('/categories', async (_req, res, next) => {
+  try {
+    const categories = await prisma.category.findMany({
+      orderBy: { sortOrder: 'asc' },
+      include: { _count: { select: { products: true } } },
+    });
+    res.json({
+      categories: categories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        description: c.description,
+        imageUrl: c.imageUrl,
+        sortOrder: c.sortOrder,
+        productCount: c._count.products,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const categorySchema = z.object({
+  name: z.string().trim().min(2).max(60),
+  description: z.string().trim().min(4).max(240),
+  imageUrl: z.string().trim().min(1).default('/src/assets/images/prod_cable_sweater_1797413044767.jpg'),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(10),
+});
+
+router.post('/categories', validateBody(categorySchema), async (req, res, next) => {
+  try {
+    const baseSlug = req.body.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    const slug = baseSlug || `cat-${crypto.randomBytes(3).toString('hex')}`;
+    const existing = await prisma.category.findUnique({ where: { slug } });
+    if (existing) {
+      throw new AppError(409, 'CATEGORY_EXISTS', `A category named "${existing.name}" already exists.`);
+    }
+
+    const created = await prisma.category.create({
+      data: {
+        name: req.body.name,
+        slug,
+        description: req.body.description,
+        imageUrl: req.body.imageUrl,
+        sortOrder: req.body.sortOrder,
+      },
+      include: { _count: { select: { products: true } } },
+    });
+
+    await recordAudit(req.user!, 'CREATE_CATEGORY', 'Category', created.id, {
+      name: created.name,
+      slug: created.slug,
+    });
+    res.status(201).json({
+      category: {
+        id: created.id,
+        name: created.name,
+        slug: created.slug,
+        description: created.description,
+        imageUrl: created.imageUrl,
+        sortOrder: created.sortOrder,
+        productCount: created._count.products,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch(
+  '/categories/:id',
+  validateBody(
+    z.object({
+      name: z.string().trim().min(2).max(60).optional(),
+      description: z.string().trim().min(4).max(240).optional(),
+      imageUrl: z.string().trim().min(1).optional(),
+      sortOrder: z.coerce.number().int().min(0).max(999).optional(),
+    })
+  ),
+  async (req, res, next) => {
+    try {
+      const id = String(req.params.id);
+      const updated = await prisma.category.update({
+        where: { id },
+        data: req.body,
+        include: { _count: { select: { products: true } } },
+      });
+      await recordAudit(req.user!, 'UPDATE_CATEGORY', 'Category', updated.id, req.body);
+      res.json({
+        category: {
+          id: updated.id,
+          name: updated.name,
+          slug: updated.slug,
+          description: updated.description,
+          imageUrl: updated.imageUrl,
+          sortOrder: updated.sortOrder,
+          productCount: updated._count.products,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.delete('/categories/:id', async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    const existing = await prisma.category.findUnique({
+      where: { id },
+      include: { _count: { select: { products: true } } },
+    });
+    if (!existing) {
+      throw new AppError(404, 'CATEGORY_NOT_FOUND', 'Category not found.');
+    }
+    if (existing._count.products > 0) {
+      throw new AppError(
+        400,
+        'CATEGORY_IN_USE',
+        `Cannot delete "${existing.name}" because ${existing._count.products} product(s) are assigned to it.`
+      );
+    }
+    await prisma.category.delete({ where: { id } });
+    await recordAudit(req.user!, 'DELETE_CATEGORY', 'Category', id, { name: existing.name });
+    res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Products & Variants CRUD
 router.get('/products', async (_req, res, next) => {
   try {

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest, ApiError } from '../lib/api';
 import { useStore } from '../context/StoreContext';
 import type { Order } from '../types/api';
-import { MfaSetupCard } from '../components/MfaSetupCard';
+import { MfaSecurityCard } from '../components/MfaSecurityCard';
 
 export function AccountPage() {
   const { user, authLoading, refreshUser, logout, notify } = useStore();
@@ -184,6 +184,8 @@ export function AccountPage() {
             </button>
           </form>
 
+          <MfaSecurityCard />
+
           <div className="bg-surface-warm p-5 rounded-md border border-outline-variant flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-lg font-semibold">Saved Addresses</h2>
@@ -223,8 +225,6 @@ export function AccountPage() {
               ))}
             </div>
           </div>
-
-          <MfaSetupCard />
         </div>
       </div>
     </div>

@@ -29,8 +29,76 @@ export const productRepo = {
       slug: c.slug,
       description: c.description,
       imageUrl: c.imageUrl,
+      sortOrder: c.sortOrder,
       productCount: c._count.products,
     }));
+  },
+
+  async getFacets() {
+    const variants = await prisma.productVariant.findMany({
+      where: {
+        isActive: true,
+        stock: { gt: 0 },
+        product: { isActive: true },
+      },
+      select: {
+        productId: true,
+        colorName: true,
+        colorHex: true,
+        size: true,
+      },
+    });
+
+    const colorMap = new Map<string, { name: string; hex: string; productIds: Set<string> }>();
+    const sizeMap = new Map<string, { name: string; productIds: Set<string> }>();
+
+    for (const v of variants) {
+      const cName = v.colorName.trim();
+      if (cName) {
+        const key = cName.toLowerCase();
+        const existing = colorMap.get(key);
+        if (existing) {
+          existing.productIds.add(v.productId);
+        } else {
+          colorMap.set(key, {
+            name: cName,
+            hex: v.colorHex || '#7B1E2B',
+            productIds: new Set([v.productId]),
+          });
+        }
+      }
+
+      const sName = v.size.trim();
+      if (sName) {
+        const existingSize = sizeMap.get(sName);
+        if (existingSize) {
+          existingSize.productIds.add(v.productId);
+        } else {
+          sizeMap.set(sName, {
+            name: sName,
+            productIds: new Set([v.productId]),
+          });
+        }
+      }
+    }
+
+    const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size', '2-4 Yrs', '5-7 Yrs', '8-10 Yrs'];
+    const colors = Array.from(colorMap.values())
+      .map((c) => ({ name: c.name, hex: c.hex, count: c.productIds.size }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+    const sizes = Array.from(sizeMap.values())
+      .map((s) => ({ name: s.name, count: s.productIds.size }))
+      .sort((a, b) => {
+        const ia = sizeOrder.indexOf(a.name);
+        const ib = sizeOrder.indexOf(b.name);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.name.localeCompare(b.name);
+      });
+
+    return { colors, sizes };
   },
 
   async listProducts(filters: ProductFilterQuery) {

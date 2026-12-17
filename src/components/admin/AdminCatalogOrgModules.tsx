@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { apiRequest, ApiError } from '../../lib/api';
+import { MfaSecurityCard } from '../MfaSecurityCard';
 import {
   formatInr,
   getStaffStatusBadge,
@@ -363,6 +364,9 @@ export function AdminProductsView({
   onCreateProduct,
   onToggleProduct,
   onArchiveProduct,
+  onCreateCategory,
+  onUpdateCategory,
+  onDeleteCategory,
 }: {
   products: Array<{
     id: string;
@@ -377,14 +381,42 @@ export function AdminProductsView({
     category: { name: string };
     variants: Array<{ id: string; sku: string; stock: number; size: string; colorName: string }>;
   }>;
-  categories: Array<{ id: string; name: string }>;
+  categories: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    imageUrl: string;
+    sortOrder: number;
+    productCount: number;
+  }>;
   initialShowCreate: boolean;
   onCreateProduct: (payload: Record<string, unknown>) => Promise<void>;
   onToggleProduct: (id: string, payload: { isBestSeller?: boolean; isActive?: boolean }) => Promise<void>;
   onArchiveProduct: (id: string) => Promise<void>;
+  onCreateCategory: (payload: {
+    name: string;
+    description: string;
+    imageUrl: string;
+    sortOrder: number;
+  }) => Promise<void>;
+  onUpdateCategory: (
+    id: string,
+    payload: { name?: string; description?: string; imageUrl?: string; sortOrder?: number }
+  ) => Promise<void>;
+  onDeleteCategory: (id: string) => Promise<void>;
 }) {
+  const [subTab, setSubTab] = useState<'products' | 'categories'>('products');
   const [showForm, setShowForm] = useState(initialShowCreate);
   const [uploading, setUploading] = useState(false);
+  const [catUploading, setCatUploading] = useState(false);
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [catForm, setCatForm] = useState({
+    name: '',
+    description: '',
+    imageUrl: '/src/assets/images/prod_cable_sweater_1797413044767.jpg',
+    sortOrder: (categories.length + 1) * 10,
+  });
   const [form, setForm] = useState({
     name: '',
     subtitle: '',
@@ -417,6 +449,21 @@ export function AdminProductsView({
     }
   };
 
+  const handleCatUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setCatUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await apiRequest<{ url: string }>('/admin/upload', { method: 'POST', body: fd });
+      setCatForm((prev) => ({ ...prev, imageUrl: res.url }));
+    } catch (err) {
+      console.error(err instanceof ApiError ? err.message : err);
+    } finally {
+      setCatUploading(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     await onCreateProduct({
@@ -427,30 +474,211 @@ export function AdminProductsView({
     setForm((prev) => ({ ...prev, name: '', subtitle: '', description: '' }));
   };
 
+  const handleCategorySubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (editingCatId) {
+      await onUpdateCategory(editingCatId, catForm);
+      setEditingCatId(null);
+    } else {
+      await onCreateCategory(catForm);
+    }
+    setCatForm({
+      name: '',
+      description: '',
+      imageUrl: '/src/assets/images/prod_cable_sweater_1797413044767.jpg',
+      sortOrder: (categories.length + 2) * 10,
+    });
+  };
+
   return (
     <main className="p-6 flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-[28px] font-semibold text-on-surface">Products Catalog</h1>
+          <h1 className="font-headline text-[28px] font-semibold text-on-surface">
+            Products &amp; Storefront Categories
+          </h1>
           <p className="text-[14px] text-on-surface-variant">
-            Publish hand-knitted woollens, manage best-seller badges, and upload lookbook photography.
+            Publish hand-knitted woollens and manage storefront categories synced live to the Eloura shop.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-primary text-on-primary font-label text-[14px] font-semibold cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[18px]">{showForm ? 'close' : 'add'}</span>
-          <span>{showForm ? 'Close Form' : 'Add Product'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-md border border-outline-variant p-1 bg-surface">
+            <button
+              type="button"
+              onClick={() => setSubTab('products')}
+              className={`px-4 py-2 rounded-sm font-label text-[13px] font-semibold cursor-pointer ${
+                subTab === 'products' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
+              }`}
+            >
+              Products ({products.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('categories')}
+              className={`px-4 py-2 rounded-sm font-label text-[13px] font-semibold cursor-pointer ${
+                subTab === 'categories' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
+              }`}
+            >
+              Categories ({categories.length})
+            </button>
+          </div>
+          {subTab === 'products' && (
+            <button
+              type="button"
+              onClick={() => setShowForm((v) => !v)}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-primary text-on-primary font-label text-[14px] font-semibold cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">{showForm ? 'close' : 'add'}</span>
+              <span>{showForm ? 'Close Form' : 'Add Product'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {showForm && (
-        <form
-          onSubmit={handleSubmit}
-          className="bg-surface rounded-md border border-outline-variant p-6 shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-        >
+      {subTab === 'categories' ? (
+        <div className="flex flex-col gap-6">
+          <form
+            onSubmit={handleCategorySubmit}
+            className="bg-surface rounded-md border border-outline-variant p-6 shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
+          >
+            <div className="md:col-span-2 lg:col-span-4 flex items-center justify-between">
+              <h2 className="font-headline text-[20px] font-semibold text-on-surface">
+                {editingCatId ? 'Edit Storefront Category' : 'Add New Storefront Category'}
+              </h2>
+              {editingCatId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCatId(null);
+                    setCatForm({
+                      name: '',
+                      description: '',
+                      imageUrl: '/src/assets/images/prod_cable_sweater_1797413044767.jpg',
+                      sortOrder: (categories.length + 1) * 10,
+                    });
+                  }}
+                  className="text-[12px] font-semibold text-primary underline cursor-pointer"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
+            <input
+              required
+              placeholder="Category Name (e.g. Ponchos & Capes)"
+              value={catForm.name}
+              onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
+              className="px-3.5 py-2.5 rounded-sm border border-outline-variant text-[13px]"
+            />
+            <input
+              required
+              placeholder="Short Storefront Description"
+              value={catForm.description}
+              onChange={(e) => setCatForm({ ...catForm, description: e.target.value })}
+              className="md:col-span-2 px-3.5 py-2.5 rounded-sm border border-outline-variant text-[13px]"
+            />
+            <input
+              type="number"
+              min={0}
+              max={999}
+              placeholder="Sort Order"
+              value={catForm.sortOrder}
+              onChange={(e) => setCatForm({ ...catForm, sortOrder: Number(e.target.value) })}
+              className="px-3.5 py-2.5 rounded-sm border border-outline-variant text-[13px]"
+            />
+            <div className="md:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-3">
+              <input
+                required
+                placeholder="Category Tile Image URL"
+                value={catForm.imageUrl}
+                onChange={(e) => setCatForm({ ...catForm, imageUrl: e.target.value })}
+                className="flex-1 min-w-[200px] px-3.5 py-2.5 rounded-sm border border-outline-variant text-[13px]"
+              />
+              <label className="px-3.5 py-2.5 rounded-sm bg-surface-warm border border-outline-variant text-[12px] font-label font-semibold cursor-pointer hover:border-primary">
+                {catUploading ? 'Uploading...' : 'Upload Tile Image'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => void handleCatUpload(e.target.files?.[0])}
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="min-h-[42px] px-5 py-2.5 rounded-md bg-primary text-on-primary font-label text-[13px] font-semibold cursor-pointer"
+            >
+              {editingCatId ? 'Update Category' : 'Create Category'}
+            </button>
+          </form>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {categories.map((cat) => (
+              <article
+                key={cat.id}
+                className="bg-surface rounded-md border border-outline-variant overflow-hidden flex flex-col shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)]"
+              >
+                <div className="flex items-center gap-3 p-4">
+                  <img
+                    src={cat.imageUrl}
+                    alt={cat.name}
+                    className="w-16 h-16 rounded-sm object-cover border border-outline-variant shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-title text-[16px] font-semibold text-on-surface truncate">{cat.name}</h3>
+                      <span className="font-mono text-[11px] text-on-surface-variant">#{cat.sortOrder}</span>
+                    </div>
+                    <div className="font-mono text-[11px] text-primary">/shop?category={cat.slug}</div>
+                    <p className="text-[12px] text-on-surface-variant line-clamp-2 mt-1">{cat.description}</p>
+                  </div>
+                </div>
+                <div className="px-4 py-3 bg-surface-warm border-t border-outline-variant flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-semibold text-on-surface-variant">
+                    {cat.productCount} product{cat.productCount === 1 ? '' : 's'}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCatId(cat.id);
+                        setCatForm({
+                          name: cat.name,
+                          description: cat.description,
+                          imageUrl: cat.imageUrl,
+                          sortOrder: cat.sortOrder,
+                        });
+                      }}
+                      className="px-3 py-1.5 rounded-sm bg-surface border border-outline-variant text-[12px] font-semibold hover:border-primary cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cat.productCount > 0}
+                      title={
+                        cat.productCount > 0
+                          ? 'Move or archive assigned products before deleting'
+                          : 'Delete category'
+                      }
+                      onClick={() => void onDeleteCategory(cat.id)}
+                      className="px-3 py-1.5 rounded-sm bg-status-cancelled-bg text-on-status-cancelled text-[12px] font-semibold disabled:opacity-40 cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
+          {showForm && (
+            <form
+              onSubmit={handleSubmit}
+              className="bg-surface rounded-md border border-outline-variant p-6 shadow-[0_8px_24px_-4px_rgba(43,43,43,0.05)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+            >
           <div className="md:col-span-2 lg:col-span-3">
             <h2 className="font-headline text-[20px] font-semibold text-on-surface">Create New Woollen Garment</h2>
           </div>
@@ -514,7 +742,7 @@ export function AdminProductsView({
               className="px-3 py-2.5 rounded-sm border border-outline-variant text-[13px]"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <input
               placeholder="Size (S/M/L/Free)"
               value={form.size}
@@ -527,6 +755,15 @@ export function AdminProductsView({
               onChange={(e) => setForm({ ...form, colorName: e.target.value })}
               className="px-3 py-2.5 rounded-sm border border-outline-variant text-[13px]"
             />
+            <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm border border-outline-variant text-[12px] cursor-pointer">
+              <input
+                type="color"
+                value={form.colorHex}
+                onChange={(e) => setForm({ ...form, colorHex: e.target.value })}
+                className="w-7 h-7 rounded border-0 bg-transparent cursor-pointer shrink-0"
+              />
+              <span className="font-mono text-[11px] truncate">{form.colorHex}</span>
+            </label>
           </div>
           <div className="md:col-span-2 flex flex-wrap items-center gap-3">
             <input
@@ -664,6 +901,8 @@ export function AdminProductsView({
           </tbody>
         </table>
       </div>
+        </>
+      )}
     </main>
   );
 }
@@ -1238,6 +1477,26 @@ export function AdminSettingsView({
           </div>
           <div className="text-[13px] text-on-surface mt-1">Instagram / Facebook / WhatsApp: @eloura</div>
           <div className="text-[12px] text-success font-medium">care@eloura.in • Storefront Sync: Live</div>
+        </div>
+      </section>
+
+      {/* Staff / Owner MFA & Cloudflare Security */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <MfaSecurityCard />
+        <div className="bg-surface rounded-md border border-outline-variant p-5 flex flex-col justify-between gap-3">
+          <div>
+            <h2 className="font-headline text-lg font-semibold text-on-surface">
+              Cloudflare Turnstile Login Shield
+            </h2>
+            <p className="text-xs text-on-surface-variant mt-1">
+              Login &amp; staff portal endpoints automatically enforce Cloudflare Turnstile bot protection whenever{' '}
+              <code className="font-mono text-primary">TURNSTILE_SITE_KEY</code> and{' '}
+              <code className="font-mono text-primary">TURNSTILE_SECRET_KEY</code> are set in Docker / environment variables.
+            </p>
+          </div>
+          <div className="p-3 rounded-sm bg-surface-warm border border-outline-variant text-[12px] text-on-surface-variant">
+            Zero manual database paths needed — Docker persists SQLite &amp; product uploads automatically in named volumes.
+          </div>
         </div>
       </section>
 

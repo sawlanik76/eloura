@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { apiRequest } from '../lib/api';
+import type { Category } from '../types/api';
 import { useStore } from '../context/StoreContext';
 import { CartDrawer } from './CartDrawer';
 import { SearchModal } from './SearchModal';
@@ -17,7 +19,14 @@ function formatCountdown(endsAtIso?: string | null): string {
 export function Layout({ children }: { children: ReactNode }) {
   const { user, cart, wishlistIds, offers, openCart, openSearch, applyCoupon } = useStore();
   const [countdownText, setCountdownText] = useState('');
+  const [footerCategories, setFooterCategories] = useState<Category[]>([]);
   const location = useLocation();
+
+  useEffect(() => {
+    apiRequest<{ categories: Category[] }>('/categories')
+      .then((res) => setFooterCategories(res.categories))
+      .catch(() => {});
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!offers?.winterBar?.endsAt) return;
@@ -235,10 +244,24 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
           <div className="flex flex-col gap-2 text-[13px]">
             <span className="font-label text-[12px] font-semibold text-accent">Collections</span>
-            <Link to="/shop?category=sweaters" className="text-secondary hover:text-on-charcoal">Sweaters &amp; Pullovers</Link>
-            <Link to="/shop?category=cardigans" className="text-secondary hover:text-on-charcoal">Merino Cardigans</Link>
-            <Link to="/shop?category=shawls" className="text-secondary hover:text-on-charcoal">Shawls &amp; Mufflers</Link>
-            <Link to="/shop?category=jackets" className="text-secondary hover:text-on-charcoal">Jackets &amp; Kids</Link>
+            {footerCategories.length > 0 ? (
+              footerCategories.slice(0, 6).map((cat) => (
+                <Link
+                  key={cat.id}
+                  to={`/shop?category=${cat.slug}`}
+                  className="text-secondary hover:text-on-charcoal"
+                >
+                  {cat.name}
+                </Link>
+              ))
+            ) : (
+              <>
+                <Link to="/shop?category=sweaters" className="text-secondary hover:text-on-charcoal">Sweaters &amp; Pullovers</Link>
+                <Link to="/shop?category=cardigans" className="text-secondary hover:text-on-charcoal">Merino Cardigans</Link>
+                <Link to="/shop?category=shawls" className="text-secondary hover:text-on-charcoal">Shawls &amp; Stoles</Link>
+                <Link to="/shop?category=kids-winterwear" className="text-secondary hover:text-on-charcoal">Kids Winterwear</Link>
+              </>
+            )}
           </div>
           <div className="flex flex-col gap-2 text-[13px]">
             <span className="font-label text-[12px] font-semibold text-accent">Our Craft &amp; Academy</span>

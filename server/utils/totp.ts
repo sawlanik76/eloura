@@ -9,8 +9,8 @@ export function generateBase32Secret(byteLength = 20): string {
   let value = 0;
   let output = '';
 
-  for (const byte of bytes) {
-    value = (value << 8) | byte;
+  for (let i = 0; i < bytes.length; i++) {
+    value = (value << 8) | bytes[i];
     bits += 8;
     while (bits >= 5) {
       output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
@@ -23,82 +23,89 @@ export function generateBase32Secret(byteLength = 20): string {
   return output;
 }
 
-function decodeBase32(secret: string): Buffer {
-  const clean = secret.toUpperCase().replace(/[^A-Z2-7]/g, '');
+function decodeBase32(input: string): Buffer {
+  const clean = input.toUpperCase().replace(/[^A-Z2-7]/g, '');
   let bits = 0;
   let value = 0;
-  const bytes: number[] = [];
+  const out: number[] = [];
 
-  for (const char of clean) {
-    const idx = BASE32_ALPHABET.indexOf(char);
+  for (let i = 0; i < clean.length; i++) {
+    const idx = BASE32_ALPHABET.indexOf(clean[i]);
     if (idx === -1) continue;
     value = (value << 5) | idx;
     bits += 5;
     if (bits >= 8) {
-      bytes.push((value >>> (bits - 8)) & 255);
+      out.push((value >>> (bits - 8)) & 0xff);
       bits -= 8;
     }
   }
-  return Buffer.from(bytes);
+  return Buffer.from(out);
 }
 
-function generateHotp(secret: string, counter: number): string {
-  const key = decodeBase32(secret);
-  const buf = Buffer.alloc(8);
-  buf.writeBigUInt64BE(BigInt(counter), 0);
+export function generateTotpAtStep(secretBase32: string, step: number): string {
+  const key = decodeBase32(secretBase32);
+  const counter = Buffer.alloc(8);
+  counter.writeUInt32BE(Math.floor(step / 0x100000000), 0);
+  counter.writeUInt32BE(step >>> 0, 4);
 
-  const hmac = crypto.createHmac('sha1', key).update(buf).digest();
+  const hmac = crypto.createHmac('sha1', key).update(counter).digest();
   const offset = hmac[hmac.length - 1] & 0x0f;
-  const code =
+  const binary =
     ((hmac[offset] & 0x7f) << 24) |
     ((hmac[offset + 1] & 0xff) << 16) |
     ((hmac[offset + 2] & 0xff) << 8) |
     (hmac[offset + 3] & 0xff);
 
-  return String(code % 1_000_000).padStart(6, '0');
+  return String(binary % 1_000_000).padStart(6, '0');
 }
 
-export function verifyTotpCode(secret: string, token: string, windowSteps = 1): boolean {
-  const cleanToken = token.trim().replace(/\s+/g, '');
-  if (!/^\d{6}$/.test(cleanToken)) return false;
+export function verifyTotpCode(
+  secretBase32: string,
+  submittedCode: string,
+  lastUsedStep?: number | null
+): { valid: boolean; step: number } {
+  const cleanCode = submittedCode.trim();
+  if (!/^\d{6}$/.test(cleanCode)) {
+    return { valid: false, step: -1 };
+  }
 
   const currentStep = Math.floor(Date.now() / 1000 / 30);
-  const provided = Buffer.from(cleanToken, 'utf8');
+  const providedBuf = Buffer.from(cleanCode, 'utf8');
 
-  for (let delta = -windowSteps; delta <= windowSteps; delta += 1) {
-    const expected = Buffer.from(generateHotp(secret, currentStep + delta), 'utf8');
-    if (expected.length === provided.length && crypto.timingSafeEqual(expected, provided)) {
-      return true;
+  for (const offset of [-1, 0, 1]) {
+    const candidateStep = currentStep + offset;
+    if (typeof lastUsedStep === 'number' && candidateStep <= lastUsedStep) {
+      continue;
+    }
+    const expected = generateTotpAtStep(secretBase32, candidateStep);
+    const expectedBuf = Buffer.from(expected, 'utf8');
+    if (expectedBuf.length === providedBuf.length && crypto.timingSafeEqual(expectedBuf, providedBuf)) {
+      return { valid: true, step: candidateStep };
     }
   }
-  return false;
+
+  return { valid: false, step: -1 };
 }
 
-export function buildOtpAuthUri(accountLabel: string, secret: string, issuer = 'Eloura'): string {
-  const encodedIssuer = encodeURIComponent(issuer);
-  const encodedLabel = encodeURIComponent(`${issuer}:${accountLabel}`);
-  return `otpauth://totp/${encodedLabel}?secret=${secret}&issuer=${encodedIssuer}&algorithm=SHA1&digits=6&period=30`;
-}
-
-export async function buildQrCodeDataUrl(otpauthUrl: string): Promise<string> {
-  return QRCode.toDataURL(otpauthUrl, {
-    width: 240,
-    margin: 2,
-    color: { dark: '#2B2B2B', light: '#FFFFFF' },
+export function buildOtpAuthUri(accountLabel: string, secretBase32: string, issuer = 'Eloura'): string {
+  const label = encodeURIComponent(`${issuer}:${accountLabel}`);
+  const params = new URLSearchParams({
+    secret: secretBase32,
+    issuer,
+    algorithm: 'SHA1',
+    digits: '6',
+    period: '30',
   });
+  return `otpauth://totp/${label}?${params.toString()}`;
 }
 
-export function hashBackupCode(code: string): string {
-  return crypto.createHash('sha256').update(code.trim().toUpperCase()).digest('hex');
-}
-
-export function generateBackupCodes(count = 8): { plain: string[]; hashed: string[] } {
-  const plain: string[] = [];
-  const hashed: string[] = [];
-  for (let i = 0; i < count; i += 1) {
-    const code = `${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-    plain.push(code);
-    hashed.push(hashBackupCode(code));
-  }
-  return { plain, hashed };
+export async function renderQrCodeDataUrl(otpAuthUri: string): Promise<string> {
+  return QRCode.toDataURL(otpAuthUri, {
+    width: 220,
+    margin: 2,
+    color: {
+      dark: '#2B2B2B',
+      light: '#FAF7F2',
+    },
+  });
 }

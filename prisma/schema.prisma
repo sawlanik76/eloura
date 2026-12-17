@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  url      = "file:./dev.db"
 }
 
 model User {
@@ -20,6 +20,7 @@ model User {
   lastLoginAt         DateTime?
   loyaltyPoints       Int                  @default(0)
   segment             String               @default("new") // new | repeat | vip | inactive
+  mfaLastStep         Int?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   addresses           Address[]

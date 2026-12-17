@@ -48,6 +48,15 @@ router.get('/categories', async (_req, res, next) => {
   }
 });
 
+router.get('/catalog/facets', async (_req, res, next) => {
+  try {
+    const facets = await productRepo.getFacets();
+    res.json(facets);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/products', async (req, res, next) => {
   try {
     const {
