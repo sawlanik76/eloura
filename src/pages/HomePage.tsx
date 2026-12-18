@@ -9,40 +9,40 @@ import { useStore } from '../context/StoreContext';
 const HERO_SLIDES = [
   {
     badge: 'Eloura · Made by Mother · Winter 2026',
-    title: 'Woven for Winter Warmth',
-    subtitle: 'Handmade sweaters for kids to adults — crafted with love by mothers using 100% pure Himalayan wool for skin-friendly comfort.',
-    image: '/src/assets/images/hero_winter_sweater_1797413047244.jpg',
-    alt: 'Woman wearing deep maroon hand-knitted pure wool sweater and cream shawl',
+    title: 'Every Stitch Tells a Story',
+    subtitle: 'Handmade sweaters from kids to adults — crafted with love by mothers using 100% pure skin-friendly wool, plus our Hand-Knitting Learning Academy in Agra.',
+    image: '/images/hero-made-by-mother.jpg',
+    alt: 'Mother hand-knitting a deep maroon cable sweater beside finished wool sweaters and yarn',
     primaryCta: { label: 'Shop Winter Collection', to: '/shop' },
     secondaryCta: { label: 'Knitting Academy', to: '/about' },
   },
   {
     badge: 'Eloura Learning Academy · Agra',
-    title: 'Every Stitch Tells a Story',
-    subtitle: 'Handmade sweaters from kids to adults & our dedicated Learning Academy for hand-knitting sweaters in Shahganj, Agra.',
-    image: '/src/assets/images/prod_cable_sweater_1797413044767.jpg',
-    alt: 'Hand-knitted ivory Himalayan merino cable-knit pure wool sweater',
-    primaryCta: { label: 'Explore Craft & Academy', to: '/about' },
-    secondaryCta: { label: 'Browse Best Sellers', to: '/shop?sort=rating' },
+    title: 'Woven for Winter Warmth',
+    subtitle: 'Heirloom hand-knitted cardigans, cable-knit pullovers, and 3-piece kids winter sets made in small batches.',
+    image: '/images/catalog/image35.png',
+    alt: 'Pure Ivory Heritage Cable-Knit Sweater crafted by Eloura artisans',
+    primaryCta: { label: 'Browse Best Sellers', to: '/shop?sort=rating' },
+    secondaryCta: { label: 'Explore Craft & Academy', to: '/about' },
   },
 ];
 
 const INSTAGRAM_PHOTOS = [
   {
-    src: '/src/assets/images/prod_cable_sweater_1797413044767.jpg',
-    alt: 'Ivory Kinnaur cable-knit pure wool sweater',
+    src: '/images/catalog/image25.png',
+    alt: 'Ivory & Berry Chevron Kids Cardigan',
   },
   {
-    src: '/src/assets/images/prod_merino_cardigan_1797413048083.jpg',
-    alt: 'Hand-knitted oat-beige merino cardigan',
+    src: '/images/catalog/image5.png',
+    alt: 'Sky Blue Floral Wreath Kids Sweater',
   },
   {
-    src: '/src/assets/images/prod_kullu_shawl_1797413047748.jpg',
-    alt: 'Deep maroon Kullu wool shawl detail',
+    src: '/images/catalog/image15.png',
+    alt: 'Tangerine 3-Piece Sweater, Trouser & Cap Set',
   },
   {
-    src: '/src/assets/images/prod_kids_sweater_1797343106571.jpg',
-    alt: 'Cozy kids hand-knitted woolens',
+    src: '/images/catalog/image33.png',
+    alt: 'Midnight Black & Crimson Colorblock Pullover',
   },
 ];
 
@@ -94,50 +94,51 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col">
-      {/* 3. Hero Slider */}
-      <section aria-label="Winter Collection Hero" className="bg-surface-warm py-6 sm:py-8">
+      {/* 3. Hero Slider (Responsive: stacked clean on mobile, widescreen overlay on md+) */}
+      <section aria-label="Winter Collection Hero" className="bg-surface-warm py-4 sm:py-8">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
-          <div className="relative rounded-md overflow-hidden shadow-[0_8px_24px_-4px_rgba(43,43,43,0.08)] bg-charcoal">
-            <div className="relative h-[440px] sm:h-[540px] w-full">
+          <div className="relative rounded-md overflow-hidden shadow-[0_8px_24px_-4px_rgba(43,43,43,0.08)] bg-charcoal flex flex-col md:block">
+            <div className="relative aspect-[16/10] sm:aspect-[16/9] md:aspect-auto md:h-[480px] lg:h-[540px] w-full">
               <SafeImage
                 src={currentSlide.image}
                 alt={currentSlide.alt}
-                className="w-full h-full object-cover object-center"
+                className="w-full h-full object-cover object-[72%_20%] md:object-[78%_20%]"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-charcoal/90 via-charcoal/55 to-transparent" />
-              <div className="absolute inset-0 flex flex-col justify-center max-w-xl p-6 sm:p-12 gap-4 sm:gap-5">
-                <span className="self-start inline-flex items-center px-3 py-1 rounded-full bg-accent text-on-accent font-label text-[11px] font-semibold">
-                  {currentSlide.badge}
-                </span>
-                <h1 className="font-display text-[32px] sm:text-[44px] leading-[1.16] font-semibold text-on-charcoal text-balance">
-                  {currentSlide.title}
-                </h1>
-                <p className="font-body text-[15px] sm:text-[16px] leading-relaxed text-secondary text-pretty">
-                  {currentSlide.subtitle}
-                </p>
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <Link
-                    to={currentSlide.primaryCta.to}
-                    className="inline-flex items-center justify-center min-h-[48px] px-6 sm:px-7 py-3 rounded-md bg-primary text-on-primary shadow-sm hover:opacity-95 transition-opacity font-label text-[14px] font-semibold"
-                  >
-                    {currentSlide.primaryCta.label}
-                  </Link>
-                  <Link
-                    to={currentSlide.secondaryCta.to}
-                    className="inline-flex items-center justify-center min-h-[48px] px-6 sm:px-7 py-3 rounded-md bg-secondary text-on-secondary hover:bg-surface-container-high transition-colors font-label text-[14px] font-semibold"
-                  >
-                    {currentSlide.secondaryCta.label}
-                  </Link>
-                </div>
+              <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-charcoal/92 via-charcoal/62 to-transparent" />
+            </div>
+
+            <div className="relative md:absolute md:inset-0 flex flex-col justify-center md:max-w-xl p-5 sm:p-8 md:p-12 gap-3.5 sm:gap-5 bg-charcoal md:bg-transparent">
+              <span className="self-start inline-flex items-center px-3 py-1 rounded-full bg-accent text-on-accent font-label text-[11px] font-semibold">
+                {currentSlide.badge}
+              </span>
+              <h1 className="font-display text-[28px] sm:text-[38px] lg:text-[46px] leading-[1.14] font-semibold text-on-charcoal text-balance">
+                {currentSlide.title}
+              </h1>
+              <p className="font-body text-[14px] sm:text-[16px] leading-relaxed text-secondary text-pretty">
+                {currentSlide.subtitle}
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  to={currentSlide.primaryCta.to}
+                  className="inline-flex items-center justify-center min-h-[48px] px-5 sm:px-7 py-3 rounded-md bg-primary text-on-primary shadow-sm hover:opacity-95 transition-opacity font-label text-[14px] font-semibold"
+                >
+                  {currentSlide.primaryCta.label}
+                </Link>
+                <Link
+                  to={currentSlide.secondaryCta.to}
+                  className="inline-flex items-center justify-center min-h-[48px] px-5 sm:px-7 py-3 rounded-md bg-secondary text-on-secondary hover:bg-surface-container-high transition-colors font-label text-[14px] font-semibold"
+                >
+                  {currentSlide.secondaryCta.label}
+                </Link>
               </div>
             </div>
 
-            <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 flex items-center gap-2 z-10">
+            <div className="absolute top-3 right-3 md:top-auto md:bottom-6 md:right-6 flex items-center gap-2 z-10">
               <button
                 type="button"
                 onClick={() => setSlideIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
                 aria-label="Previous slide"
-                className="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm hover:bg-surface"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[48px] sm:min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm hover:bg-surface"
               >
                 <span className="material-symbols-outlined text-[22px]">chevron_left</span>
               </button>
@@ -145,7 +146,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
                 aria-label="Next slide"
-                className="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm hover:bg-surface"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[48px] sm:min-h-[48px] rounded-full bg-surface/90 text-on-surface shadow-sm hover:bg-surface"
               >
                 <span className="material-symbols-outlined text-[22px]">chevron_right</span>
               </button>

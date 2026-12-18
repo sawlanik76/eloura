@@ -97,7 +97,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <span className="font-headline text-[20px] sm:text-[22px] font-semibold text-primary leading-none whitespace-nowrap">
                 Eloura
               </span>
-              <span className="font-label text-[11px] font-semibold text-on-surface-variant whitespace-nowrap mt-0.5">
+              <span className="font-label text-[10px] sm:text-[11px] font-semibold text-on-surface-variant whitespace-nowrap truncate max-w-[155px] sm:max-w-none mt-0.5">
                 Made by Mother · Handmade &amp; Academy
               </span>
             </div>
