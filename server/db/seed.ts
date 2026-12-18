@@ -1,4 +1,5 @@
 import { prisma } from './prisma.ts';
+import { syncCatalogFromDocument } from './catalog-from-doc.ts';
 
 const IMG = {
   hero1: '/src/assets/images/hero_winter_sweater_1797413047244.jpg',
@@ -100,7 +101,8 @@ export async function seedDatabase() {
   const existingCategories = await prisma.category.count();
   if (existingCategories > 0) {
     await syncSeededLocalMedia();
-    return { seeded: false, message: 'Database already populated' };
+    await syncCatalogFromDocument();
+    return { seeded: false, message: 'Database already populated (real catalog synced)' };
   }
 
   const categoriesData = [
@@ -912,6 +914,7 @@ export async function seedDatabase() {
     ],
   });
 
+  await syncCatalogFromDocument();
   return { seeded: true, count: seededProducts.length };
 }
 
