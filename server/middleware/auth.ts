@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import type { Request, Response, NextFunction } from 'express';
 import { AppError } from '../utils/errors.ts';
 import { prisma } from '../db/prisma.ts';
+import { resolveEffectivePermissions } from '../../shared/permissions.ts';
 
 const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
 
@@ -28,6 +29,12 @@ declare global {
         isActive: boolean;
         mfaEnabled: boolean;
         loyaltyPoints: number;
+        rbacRoleId: string | null;
+        rbacRoleName: string | null;
+        rbacRoleSlug: string | null;
+        isSuperAdmin: boolean;
+        staffMemberId: string | null;
+        effectivePermissions: string[];
       };
       guestToken?: string;
     }
@@ -116,10 +123,40 @@ export async function attachSession(req: Request, res: Response, next: NextFunct
             isActive: true,
             mfaEnabled: true,
             loyaltyPoints: true,
+            rbacRoleId: true,
+            staffMemberId: true,
+            allowPermissionsJson: true,
+            denyPermissionsJson: true,
+            rbacRole: {
+              select: { id: true, name: true, slug: true, isSuperAdmin: true, permissionsJson: true },
+            },
           },
         });
         if (dbUser && dbUser.isActive) {
-          req.user = dbUser;
+          const isSuper = dbUser.role === 'owner' || Boolean(dbUser.rbacRole?.isSuperAdmin);
+          const effectivePermissions = resolveEffectivePermissions({
+            isSuperAdmin: isSuper,
+            roleSlug: dbUser.rbacRole?.slug || dbUser.role,
+            rolePermissions: dbUser.rbacRole ? (JSON.parse(dbUser.rbacRole.permissionsJson) as string[]) : [],
+            allowPermissions: JSON.parse(dbUser.allowPermissionsJson || '[]') as string[],
+            denyPermissions: JSON.parse(dbUser.denyPermissionsJson || '[]') as string[],
+          });
+          req.user = {
+            id: dbUser.id,
+            name: dbUser.name,
+            email: dbUser.email,
+            phone: dbUser.phone,
+            role: dbUser.role,
+            isActive: dbUser.isActive,
+            mfaEnabled: dbUser.mfaEnabled,
+            loyaltyPoints: dbUser.loyaltyPoints,
+            rbacRoleId: dbUser.rbacRoleId,
+            rbacRoleName: dbUser.rbacRole?.name || (dbUser.role === 'owner' ? 'Owner (Super Admin)' : null),
+            rbacRoleSlug: dbUser.rbacRole?.slug || dbUser.role,
+            isSuperAdmin: isSuper,
+            staffMemberId: dbUser.staffMemberId,
+            effectivePermissions,
+          };
         }
       } catch {
         // Access token expired/invalid — check refresh cookie transparently
@@ -128,9 +165,19 @@ export async function attachSession(req: Request, res: Response, next: NextFunct
           const tokenHash = crypto.createHash('sha256').update(refreshPlain).digest('hex');
           const stored = await prisma.refreshToken.findUnique({
             where: { tokenHash },
-            include: { user: true },
+            include: { user: { include: { rbacRole: true } } },
           });
           if (stored && !stored.revokedAt && stored.expiresAt > new Date() && stored.user.isActive) {
+            const isSuper = stored.user.role === 'owner' || Boolean(stored.user.rbacRole?.isSuperAdmin);
+            const effectivePermissions = resolveEffectivePermissions({
+              isSuperAdmin: isSuper,
+              roleSlug: stored.user.rbacRole?.slug || stored.user.role,
+              rolePermissions: stored.user.rbacRole
+                ? (JSON.parse(stored.user.rbacRole.permissionsJson) as string[])
+                : [],
+              allowPermissions: JSON.parse(stored.user.allowPermissionsJson || '[]') as string[],
+              denyPermissions: JSON.parse(stored.user.denyPermissionsJson || '[]') as string[],
+            });
             req.user = {
               id: stored.user.id,
               name: stored.user.name,
@@ -140,6 +187,12 @@ export async function attachSession(req: Request, res: Response, next: NextFunct
               isActive: stored.user.isActive,
               mfaEnabled: stored.user.mfaEnabled,
               loyaltyPoints: stored.user.loyaltyPoints,
+              rbacRoleId: stored.user.rbacRoleId,
+              rbacRoleName: stored.user.rbacRole?.name || (stored.user.role === 'owner' ? 'Owner (Super Admin)' : null),
+              rbacRoleSlug: stored.user.rbacRole?.slug || stored.user.role,
+              isSuperAdmin: isSuper,
+              staffMemberId: stored.user.staffMemberId,
+              effectivePermissions,
             };
             const newAccess = jwt.sign(
               { userId: stored.user.id, role: stored.user.role, email: stored.user.email },
@@ -176,6 +229,42 @@ export function requireRole(allowedRoles: string[]) {
       return;
     }
     next();
+  };
+}
+
+export function requirePermission(permission: string) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.user) {
+      next(new AppError(401, 'UNAUTHORIZED', 'Authentication required.'));
+      return;
+    }
+    if (req.user.isSuperAdmin || req.user.effectivePermissions.includes(permission)) {
+      next();
+      return;
+    }
+    next(
+      new AppError(403, 'FORBIDDEN_PERMISSION', `Missing required permission: ${permission}`, {
+        requiredPermission: permission,
+      })
+    );
+  };
+}
+
+export function requireAnyPermission(permissions: string[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.user) {
+      next(new AppError(401, 'UNAUTHORIZED', 'Authentication required.'));
+      return;
+    }
+    if (req.user.isSuperAdmin || permissions.some((p) => req.user!.effectivePermissions.includes(p))) {
+      next();
+      return;
+    }
+    next(
+      new AppError(403, 'FORBIDDEN_PERMISSION', `Missing one of required permissions: ${permissions.join(', ')}`, {
+        requiredPermissions: permissions,
+      })
+    );
   };
 }
 

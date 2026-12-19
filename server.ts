@@ -9,6 +9,7 @@ import rateLimit from 'express-rate-limit';
 import { prisma } from './server/db/prisma.ts';
 import { seedDatabase } from './server/db/seed.ts';
 import { seedOperationsData } from './server/db/seed-ops.ts';
+import { seedRbacRoles } from './server/db/seed-rbac.ts';
 import { attachSession, csrfGuard } from './server/middleware/auth.ts';
 import { errorHandler } from './server/utils/errors.ts';
 import { notificationService } from './server/services/notification.service.ts';
@@ -61,6 +62,7 @@ async function startServer() {
   // Ensure database is seeded on first boot
   await seedDatabase();
   await seedOperationsData();
+  await seedRbacRoles();
 
   const app = express();
   app.set('trust proxy', 1);

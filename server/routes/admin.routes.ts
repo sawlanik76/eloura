@@ -6,13 +6,19 @@ import multer from 'multer';
 import { z } from 'zod';
 import { prisma } from '../db/prisma.ts';
 import { AppError } from '../utils/errors.ts';
-import { requireRole } from '../middleware/auth.ts';
+import { requireAnyPermission, requirePermission, requireRole } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validate.ts';
 import { orderService, ALLOWED_ORDER_TRANSITIONS } from '../services/order.service.ts';
 import { notificationService } from '../services/notification.service.ts';
+import rbacRoutes from './rbac.routes.ts';
 
 const router = Router();
 router.use(requireRole(['owner', 'staff']));
+router.use('/rbac', rbacRoutes);
+
+function hasPerm(req: { user?: { isSuperAdmin?: boolean; effectivePermissions?: string[] } }, perm: string): boolean {
+  return Boolean(req.user?.isSuperAdmin || req.user?.effectivePermissions?.includes(perm));
+}
 
 const PRODUCT_UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'products');
 fs.mkdirSync(PRODUCT_UPLOAD_DIR, { recursive: true });
@@ -71,7 +77,7 @@ function startOfDayOffset(daysAgo: number): Date {
 }
 
 // Operations Dashboard (KPIs, 7d/30d Sales Trend, Status Donut, Top Woollens, Recent Orders, Low Stock, Notifications)
-router.get('/dashboard', async (req, res, next) => {
+router.get('/dashboard', requirePermission('dashboard.view'), async (req, res, next) => {
   try {
     const range = req.query.range === '30d' ? '30d' : '7d';
     const startOfToday = startOfDayOffset(0);
@@ -269,14 +275,17 @@ router.get('/dashboard', async (req, res, next) => {
       });
     }
 
+    const canViewFinancials = hasPerm(req, 'dashboard.view_financials');
+    const canViewAlerts = hasPerm(req, 'dashboard.view_alerts');
+
     res.json({
       range,
       kpis: {
-        salesTodayInr,
-        salesYesterdayInr,
-        salesDeltaPercent,
+        salesTodayInr: canViewFinancials ? salesTodayInr : 0,
+        salesYesterdayInr: canViewFinancials ? salesYesterdayInr : 0,
+        salesDeltaPercent: canViewFinancials ? salesDeltaPercent : 0,
         ordersTodayCount: ordersToday.length,
-        totalRevenueInr: nonCancelled.reduce((sum, o) => sum + o.grandTotalInr, 0),
+        totalRevenueInr: canViewFinancials ? nonCancelled.reduce((sum, o) => sum + o.grandTotalInr, 0) : 0,
         totalOrdersCount: nonCancelled.length,
         pendingToPackCount: pendingToPackOrders.length,
         priorityExpressCount,
@@ -291,18 +300,18 @@ router.get('/dashboard', async (req, res, next) => {
         packersOnFloorCount,
         totalCustomers,
       },
-      salesSeries,
+      salesSeries: canViewFinancials ? salesSeries : salesSeries.map((pt) => ({ ...pt, revenueInr: 0 })),
       statusBreakdown,
       topProducts: topItemsRaw.map((t) => ({
         productId: t.productId,
         productName: t.productName,
         unitsSold: t._sum.quantity ?? 0,
-        revenueInr: t._sum.lineTotalInr ?? 0,
+        revenueInr: canViewFinancials ? (t._sum.lineTotalInr ?? 0) : 0,
       })),
       recentOrders,
       lowStockVariants,
       lowStockMaterials,
-      notifications,
+      notifications: canViewAlerts ? notifications : [],
     });
   } catch (err) {
     next(err);
@@ -363,7 +372,7 @@ router.get('/search', async (req, res, next) => {
 });
 
 // Packing Queue (Placed, Confirmed & recently Packed orders + Packers on floor + Poly Bag stock)
-router.get('/packing-queue', async (_req, res, next) => {
+router.get('/packing-queue', requirePermission('packing.view'), async (_req, res, next) => {
   try {
     const [queueOrders, packers, panniMaterial] = await Promise.all([
       prisma.order.findMany({
@@ -392,6 +401,7 @@ router.get('/packing-queue', async (_req, res, next) => {
 
 router.post(
   '/packing-queue/:orderId/pack',
+  requirePermission('packing.mark_packed'),
   validateBody(
     z.object({
       packedBy: z.string().trim().min(2).max(80),
@@ -479,6 +489,7 @@ router.post(
 // Live Barcode & QR Scanner Endpoint
 router.post(
   '/scan',
+  requirePermission('barcodes.scan_verify'),
   validateBody(
     z.object({
       code: z.string().trim().min(2).max(120),
@@ -643,7 +654,7 @@ router.post(
 );
 
 // Orders management
-router.get('/orders', async (req, res, next) => {
+router.get('/orders', requireAnyPermission(['orders.view', 'shipping.view', 'barcodes.view']), async (req, res, next) => {
   try {
     const status = typeof req.query.status === 'string' && req.query.status !== 'all' ? req.query.status : undefined;
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
@@ -664,17 +675,43 @@ router.get('/orders', async (req, res, next) => {
       orderBy: { createdAt: 'desc' },
       include: { items: true, history: { orderBy: { createdAt: 'asc' } } },
     });
-    res.json({ orders, allowedTransitions: ALLOWED_ORDER_TRANSITIONS });
+    const canViewPii = hasPerm(req, 'orders.view_customer_pii');
+    res.json({
+      orders: canViewPii
+        ? orders
+        : orders.map((o) => ({
+            ...o,
+            shippingPhone: o.shippingPhone ? `••••••${o.shippingPhone.slice(-4)}` : '',
+            shippingLine1: 'Restricted (requires orders.view_customer_pii)',
+            shippingLine2: null,
+          })),
+      allowedTransitions: ALLOWED_ORDER_TRANSITIONS,
+    });
   } catch (err) {
     next(err);
   }
 });
+
+const STATUS_TRANSITION_PERMISSION: Record<string, string> = {
+  Confirmed: 'orders.confirm',
+  Cancelled: 'orders.cancel',
+  Refunded: 'orders.refund',
+  Packed: 'packing.mark_packed',
+  Shipped: 'shipping.dispatch',
+  'Out for delivery': 'shipping.dispatch',
+  Delivered: 'shipping.mark_delivered',
+  Returned: 'shipping.process_return',
+};
 
 router.patch(
   '/orders/:id/status',
   validateBody(z.object({ status: z.string().min(2), note: z.string().max(300).optional() })),
   async (req, res, next) => {
     try {
+      const requiredPerm = STATUS_TRANSITION_PERMISSION[req.body.status] || 'orders.confirm';
+      if (!hasPerm(req, requiredPerm)) {
+        throw new AppError(403, 'FORBIDDEN_PERMISSION', `Missing required permission: ${requiredPerm}`);
+      }
       const updated = await orderService.transitionOrderStatus(
         String(req.params.id),
         req.body.status,
@@ -695,6 +732,7 @@ router.patch(
 
 router.patch(
   '/orders/:id/shipping',
+  requireAnyPermission(['shipping.dispatch', 'orders.toggle_priority']),
   validateBody(
     z.object({
       courierPartner: z.string().trim().min(2).max(80).optional(),
@@ -723,6 +761,7 @@ router.patch(
 
 router.post(
   '/orders/:id/return-scan-in',
+  requirePermission('shipping.scan_return_in'),
   validateBody(
     z.object({
       markRefunded: z.boolean().default(false),
@@ -771,7 +810,7 @@ router.post(
 );
 
 // Raw Materials (Wool Yarn, Poly Bags / Pannī, Labels, Cedarwood)
-router.get('/materials', async (_req, res, next) => {
+router.get('/materials', requireAnyPermission(['inventory.view', 'barcodes.view']), async (_req, res, next) => {
   try {
     const materials = await prisma.rawMaterial.findMany({ orderBy: [{ category: 'asc' }, { name: 'asc' }] });
     res.json({ materials });
@@ -835,18 +874,22 @@ router.patch(
 );
 
 // HRMS & Staff Management
-router.get('/staff', async (_req, res, next) => {
+router.get('/staff', requirePermission('hrms.view'), async (req, res, next) => {
   try {
     const staff = await prisma.staffMember.findMany({ orderBy: { employeeCode: 'asc' } });
+    const canViewSalaries = hasPerm(req, 'hrms.view_salaries');
     const summary = {
       total: staff.length,
       onFloor: staff.filter((s) => s.status === 'on_floor').length,
       present: staff.filter((s) => s.status === 'present').length,
       offDuty: staff.filter((s) => s.status === 'off_duty').length,
       onLeave: staff.filter((s) => s.status === 'leave').length,
-      monthlyPayrollInr: staff.reduce((sum, s) => sum + s.monthlySalaryInr, 0),
+      monthlyPayrollInr: canViewSalaries ? staff.reduce((sum, s) => sum + s.monthlySalaryInr, 0) : 0,
     };
-    res.json({ staff, summary });
+    res.json({
+      staff: canViewSalaries ? staff : staff.map((s) => ({ ...s, monthlySalaryInr: 0 })),
+      summary,
+    });
   } catch (err) {
     next(err);
   }
@@ -854,6 +897,7 @@ router.get('/staff', async (_req, res, next) => {
 
 router.post(
   '/staff',
+  requirePermission('hrms.create_staff'),
   validateBody(
     z.object({
       employeeCode: z.string().trim().min(3).max(24),
@@ -916,7 +960,7 @@ router.patch(
   }
 );
 
-router.delete('/staff/:id', async (req, res, next) => {
+router.delete('/staff/:id', requirePermission('hrms.delete_staff'), async (req, res, next) => {
   try {
     const id = String(req.params.id);
     const existing = await prisma.staffMember.findUnique({ where: { id } });
@@ -930,7 +974,7 @@ router.delete('/staff/:id', async (req, res, next) => {
 });
 
 // Categories CRUD (Synced to Storefront)
-router.get('/categories', async (_req, res, next) => {
+router.get('/categories', requireAnyPermission(['products.view', 'products.manage_categories']), async (_req, res, next) => {
   try {
     const categories = await prisma.category.findMany({
       orderBy: { sortOrder: 'asc' },
@@ -959,7 +1003,7 @@ const categorySchema = z.object({
   sortOrder: z.coerce.number().int().min(0).max(999).default(10),
 });
 
-router.post('/categories', validateBody(categorySchema), async (req, res, next) => {
+router.post('/categories', requirePermission('products.manage_categories'), validateBody(categorySchema), async (req, res, next) => {
   try {
     const baseSlug = req.body.name
       .toLowerCase()
@@ -1038,7 +1082,7 @@ router.patch(
   }
 );
 
-router.delete('/categories/:id', async (req, res, next) => {
+router.delete('/categories/:id', requirePermission('products.manage_categories'), async (req, res, next) => {
   try {
     const id = String(req.params.id);
     const existing = await prisma.category.findUnique({
@@ -1064,7 +1108,7 @@ router.delete('/categories/:id', async (req, res, next) => {
 });
 
 // Products & Variants CRUD
-router.get('/products', async (_req, res, next) => {
+router.get('/products', requirePermission('products.view'), async (_req, res, next) => {
   try {
     const products = await prisma.product.findMany({
       orderBy: { createdAt: 'desc' },
@@ -1085,7 +1129,7 @@ router.get('/products', async (_req, res, next) => {
   }
 });
 
-router.post('/upload', upload.single('image'), (req, res, next) => {
+router.post('/upload', requireAnyPermission(['products.create', 'products.manage_variants_photos', 'products.manage_categories']), upload.single('image'), (req, res, next) => {
   try {
     if (!req.file) throw new AppError(400, 'NO_FILE', 'No image file provided.');
     const resolved = path.resolve(PRODUCT_UPLOAD_DIR, req.file.filename);
@@ -1115,7 +1159,7 @@ const productCreateSchema = z.object({
   stock: z.number().int().min(0).default(10),
 });
 
-router.post('/products', validateBody(productCreateSchema), async (req, res, next) => {
+router.post('/products', requirePermission('products.create'), validateBody(productCreateSchema), async (req, res, next) => {
   try {
     const slugBase = req.body.name
       .toLowerCase()
@@ -1187,7 +1231,7 @@ router.patch(
   }
 );
 
-router.delete('/products/:id', async (req, res, next) => {
+router.delete('/products/:id', requirePermission('products.archive_restore'), async (req, res, next) => {
   try {
     const updated = await prisma.product.update({
       where: { id: String(req.params.id) },
@@ -1209,7 +1253,7 @@ const variantCreateSchema = z.object({
   images: z.array(z.string().trim().min(1)).default([]),
 });
 
-router.post('/products/:id/variants', validateBody(variantCreateSchema), async (req, res, next) => {
+router.post('/products/:id/variants', requirePermission('products.manage_variants_photos'), validateBody(variantCreateSchema), async (req, res, next) => {
   try {
     const product = await prisma.product.findUnique({ where: { id: String(req.params.id) } });
     if (!product) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found.');
@@ -1259,7 +1303,7 @@ const variantUpdateSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
-router.patch('/variants/:id', validateBody(variantUpdateSchema), async (req, res, next) => {
+router.patch('/variants/:id', requirePermission('products.manage_variants_photos'), validateBody(variantUpdateSchema), async (req, res, next) => {
   try {
     const id = String(req.params.id);
     const { images, ...rest } = req.body;
@@ -1296,7 +1340,7 @@ router.patch('/variants/:id', validateBody(variantUpdateSchema), async (req, res
 });
 
 // Inventory & Bulk CSV
-router.get('/inventory', async (_req, res, next) => {
+router.get('/inventory', requireAnyPermission(['inventory.view', 'barcodes.view']), async (_req, res, next) => {
   try {
     const variants = await prisma.productVariant.findMany({
       include: { product: { select: { id: true, name: true, slug: true, isActive: true } } },
@@ -1369,7 +1413,7 @@ router.post(
 );
 
 // Customers CRM
-router.get('/customers', async (_req, res, next) => {
+router.get('/customers', requirePermission('customers.view'), async (req, res, next) => {
   try {
     const users = await prisma.user.findMany({
       where: { role: 'customer' },
@@ -1381,6 +1425,7 @@ router.get('/customers', async (_req, res, next) => {
       },
       orderBy: { createdAt: 'desc' },
     });
+    const canViewContact = hasPerm(req, 'customers.view_contact');
 
     res.json({
       customers: users.map((u) => {
@@ -1388,8 +1433,8 @@ router.get('/customers', async (_req, res, next) => {
         return {
           id: u.id,
           name: u.name,
-          email: u.email,
-          phone: u.phone,
+          email: canViewContact ? u.email : u.email ? `••••@${u.email.split('@')[1] || 'hidden'}` : null,
+          phone: canViewContact ? u.phone : u.phone ? `••••••${u.phone.slice(-4)}` : null,
           loyaltyPoints: u.loyaltyPoints,
           segment: u.segment,
           orderCount: u.orders.length,
@@ -1404,7 +1449,7 @@ router.get('/customers', async (_req, res, next) => {
 });
 
 // Coupons CRUD
-router.get('/coupons', async (_req, res, next) => {
+router.get('/coupons', requirePermission('settings.view'), async (_req, res, next) => {
   try {
     const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } });
     res.json({ coupons });
@@ -1415,6 +1460,7 @@ router.get('/coupons', async (_req, res, next) => {
 
 router.post(
   '/coupons',
+  requirePermission('settings.manage_coupons'),
   validateBody(
     z.object({
       code: z.string().trim().min(3).max(24),
@@ -1449,6 +1495,7 @@ router.post(
 
 router.patch(
   '/coupons/:id',
+  requirePermission('settings.manage_coupons'),
   validateBody(z.object({ isActive: z.boolean() })),
   async (req, res, next) => {
     try {
@@ -1464,7 +1511,7 @@ router.patch(
   }
 );
 
-router.delete('/coupons/:id', async (req, res, next) => {
+router.delete('/coupons/:id', requirePermission('settings.manage_coupons'), async (req, res, next) => {
   try {
     await prisma.coupon.delete({ where: { id: String(req.params.id) } });
     await recordAudit(req.user!, 'DELETE_COUPON', 'Coupon', String(req.params.id), {});
@@ -1475,7 +1522,7 @@ router.delete('/coupons/:id', async (req, res, next) => {
 });
 
 // Banners & Popups Manager
-router.get('/banners', async (_req, res, next) => {
+router.get('/banners', requirePermission('settings.view'), async (_req, res, next) => {
   try {
     const banners = await prisma.bannerPopup.findMany({ orderBy: { priority: 'asc' } });
     res.json({ banners });
@@ -1486,6 +1533,7 @@ router.get('/banners', async (_req, res, next) => {
 
 router.patch(
   '/banners/:id',
+  requirePermission('settings.manage_banners'),
   validateBody(
     z.object({
       title: z.string().trim().min(3).max(200).optional(),
@@ -1509,7 +1557,7 @@ router.patch(
 );
 
 // Reviews Moderation
-router.get('/reviews', async (_req, res, next) => {
+router.get('/reviews', requirePermission('settings.view'), async (_req, res, next) => {
   try {
     const reviews = await prisma.review.findMany({
       orderBy: { createdAt: 'desc' },
@@ -1523,6 +1571,7 @@ router.get('/reviews', async (_req, res, next) => {
 
 router.patch(
   '/reviews/:id',
+  requirePermission('settings.moderate_reviews'),
   validateBody(z.object({ status: z.enum(['approved', 'rejected', 'pending']) })),
   async (req, res, next) => {
     try {
@@ -1539,21 +1588,22 @@ router.patch(
 );
 
 // Reports & CSV Export
-router.get('/reports', async (_req, res, next) => {
+router.get('/reports', requirePermission('reports.view'), async (req, res, next) => {
   try {
     const orders = await prisma.order.findMany({ orderBy: { createdAt: 'desc' } });
     const valid = orders.filter((o) => !['Cancelled', 'Refunded'].includes(o.status));
     const returns = orders.filter((o) => ['Cancelled', 'Returned', 'Refunded'].includes(o.status));
+    const canViewFin = hasPerm(req, 'reports.view_financials');
 
     res.json({
       summary: {
-        grossSalesInr: valid.reduce((s, o) => s + o.grandTotalInr, 0),
-        totalGstCollectedInr: valid.reduce((s, o) => s + o.gstInr, 0),
-        totalDiscountsInr: valid.reduce((s, o) => s + o.discountInr + o.loyaltyDiscountInr, 0),
-        shippingCollectedInr: valid.reduce((s, o) => s + o.shippingInr, 0),
+        grossSalesInr: canViewFin ? valid.reduce((s, o) => s + o.grandTotalInr, 0) : 0,
+        totalGstCollectedInr: canViewFin ? valid.reduce((s, o) => s + o.gstInr, 0) : 0,
+        totalDiscountsInr: canViewFin ? valid.reduce((s, o) => s + o.discountInr + o.loyaltyDiscountInr, 0) : 0,
+        shippingCollectedInr: canViewFin ? valid.reduce((s, o) => s + o.shippingInr, 0) : 0,
         completedOrderCount: valid.length,
         returnsAndCancelledCount: returns.length,
-        returnsValueInr: returns.reduce((s, o) => s + o.grandTotalInr, 0),
+        returnsValueInr: canViewFin ? returns.reduce((s, o) => s + o.grandTotalInr, 0) : 0,
       },
       orders,
     });
@@ -1562,7 +1612,7 @@ router.get('/reports', async (_req, res, next) => {
   }
 });
 
-router.get('/reports/export.csv', async (_req, res, next) => {
+router.get('/reports/export.csv', requirePermission('reports.export_csv'), async (_req, res, next) => {
   try {
     const orders = await prisma.order.findMany({ orderBy: { createdAt: 'desc' } });
     const header =
@@ -1595,7 +1645,7 @@ router.get('/reports/export.csv', async (_req, res, next) => {
   }
 });
 
-router.get('/audit-logs', async (_req, res, next) => {
+router.get('/audit-logs', requireAnyPermission(['reports.view_audit_logs', 'access.view_access_logs']), async (_req, res, next) => {
   try {
     const logs = await prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 60 });
     res.json({ logs });
@@ -1631,7 +1681,7 @@ const accountUpdateSchema = z.object({
   loyaltyReason: z.string().trim().max(160).optional(),
 });
 
-router.get('/accounts', async (req, res, next) => {
+router.get('/accounts', requirePermission('access.view_users'), async (req, res, next) => {
   try {
     const roleFilter = typeof req.query.role === 'string' && req.query.role !== 'all' ? req.query.role : undefined;
     const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
@@ -1683,7 +1733,7 @@ router.get('/accounts', async (req, res, next) => {
   }
 });
 
-router.post('/accounts', validateBody(accountCreateSchema), async (req, res, next) => {
+router.post('/accounts', requirePermission('access.manage_users'), validateBody(accountCreateSchema), async (req, res, next) => {
   try {
     const { name, email, phone, role, segment, loyaltyPoints } = req.body;
     if (['owner', 'staff'].includes(role) && req.user!.role !== 'owner') {
@@ -1747,7 +1797,7 @@ router.post('/accounts', validateBody(accountCreateSchema), async (req, res, nex
   }
 });
 
-router.patch('/accounts/:id', validateBody(accountUpdateSchema), async (req, res, next) => {
+router.patch('/accounts/:id', requirePermission('access.manage_users'), validateBody(accountUpdateSchema), async (req, res, next) => {
   try {
     const target = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!target) throw new AppError(404, 'USER_NOT_FOUND', 'Account not found.');
@@ -1858,7 +1908,7 @@ router.post('/accounts/:id/reset-mfa', requireRole(['owner']), async (req, res, 
   }
 });
 
-router.post('/accounts/:id/revoke-sessions', async (req, res, next) => {
+router.post('/accounts/:id/revoke-sessions', requirePermission('access.manage_users'), async (req, res, next) => {
   try {
     const target = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!target) throw new AppError(404, 'USER_NOT_FOUND', 'Account not found.');

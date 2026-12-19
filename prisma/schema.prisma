@@ -7,13 +7,32 @@ datasource db {
   url      = "file:./dev.db"
 }
 
+model Role {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  slug            String   @unique
+  description     String   @default("")
+  isSystem        Boolean  @default(false)
+  isSuperAdmin    Boolean  @default(false)
+  permissionsJson String   @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  users           User[]
+}
+
 model User {
-  id                  String               @id @default(cuid())
-  name                String               @default("Valued Patron")
-  email               String?              @unique
-  phone               String?              @unique
-  role                String               @default("customer") // customer | staff | owner
-  isActive            Boolean              @default(true)
+  id                   String               @id @default(cuid())
+  name                 String               @default("Valued Patron")
+  email                String?              @unique
+  phone                String?              @unique
+  role                 String               @default("customer") // customer | staff | owner
+  rbacRoleId           String?
+  rbacRole             Role?                @relation(fields: [rbacRoleId], references: [id], onDelete: SetNull)
+  staffMemberId        String?              @unique
+  staffMember          StaffMember?         @relation(fields: [staffMemberId], references: [id], onDelete: SetNull)
+  allowPermissionsJson String               @default("[]")
+  denyPermissionsJson  String               @default("[]")
+  isActive             Boolean              @default(true)
   mfaEnabled          Boolean              @default(false)
   mfaSecret           String?
   mfaBackupCodesJson  String?
@@ -395,4 +414,5 @@ model StaffMember {
   lastCheckInAt    DateTime?
   joinedAt         DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  accessUser       User?
 }

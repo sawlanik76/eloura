@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom';
 import { apiRequest, ApiError } from '../lib/api';
 import { useStore } from '../context/StoreContext';
+import { hasAnyPermission } from '../../shared/permissions';
 import { TurnstileWidget } from '../components/TurnstileWidget';
 import { AdminDashboardView } from '../components/admin/AdminDashboardView';
 import {
@@ -32,18 +33,23 @@ import {
   type StaffMemberItem,
 } from '../components/admin/adminTypes';
 
-const NAV_ITEMS: Array<{ id: AdminSection; label: string; icon: string }> = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { id: 'orders', label: 'Orders', icon: 'receipt_long' },
-  { id: 'packing', label: 'Packing Queue', icon: 'inventory_2' },
-  { id: 'barcodes', label: 'Barcode & QR', icon: 'qr_code_2' },
-  { id: 'inventory', label: 'Inventory & Wool', icon: 'warehouse' },
-  { id: 'products', label: 'Products', icon: 'checkroom' },
-  { id: 'hrms', label: 'HRMS & Staff', icon: 'badge' },
-  { id: 'customers', label: 'Customers CRM', icon: 'group' },
-  { id: 'shipping', label: 'Shipping & Returns', icon: 'local_shipping' },
-  { id: 'reports', label: 'Reports', icon: 'bar_chart' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+const NAV_ITEMS: Array<{ id: AdminSection; label: string; icon: string; requiredPermissions: string[] }> = [
+  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', requiredPermissions: ['dashboard.view'] },
+  { id: 'orders', label: 'Orders', icon: 'receipt_long', requiredPermissions: ['orders.view'] },
+  { id: 'packing', label: 'Packing Queue', icon: 'inventory_2', requiredPermissions: ['packing.view'] },
+  { id: 'barcodes', label: 'Barcode & QR', icon: 'qr_code_2', requiredPermissions: ['barcodes.view'] },
+  { id: 'inventory', label: 'Inventory & Wool', icon: 'warehouse', requiredPermissions: ['inventory.view'] },
+  { id: 'products', label: 'Products', icon: 'checkroom', requiredPermissions: ['products.view'] },
+  { id: 'hrms', label: 'HRMS & Staff', icon: 'badge', requiredPermissions: ['hrms.view'] },
+  { id: 'customers', label: 'Customers CRM', icon: 'group', requiredPermissions: ['customers.view'] },
+  { id: 'shipping', label: 'Shipping & Returns', icon: 'local_shipping', requiredPermissions: ['shipping.view'] },
+  { id: 'reports', label: 'Reports', icon: 'bar_chart', requiredPermissions: ['reports.view'] },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: 'settings',
+    requiredPermissions: ['settings.view', 'access.view_users', 'access.manage_roles', 'access.view_access_logs'],
+  },
 ];
 
 function StaffLoginGate() {
@@ -745,7 +751,9 @@ export function AdminPage() {
         </div>
 
         <nav aria-label="Admin Navigation" className="p-3 flex flex-col gap-1">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter(
+            (item) => Boolean(user?.isSuperAdmin) || hasAnyPermission(user?.effectivePermissions, item.requiredPermissions)
+          ).map((item) => {
             const active = section === item.id;
             return (
               <button
@@ -1032,7 +1040,7 @@ export function AdminPage() {
                   {user?.name || 'Eloura Owner'}
                 </span>
                 <span className="font-body text-[12px] text-on-surface-variant capitalize">
-                  {user?.role || 'Owner'} • Agra Hub
+                  {user?.rbacRoleName || user?.role || 'Owner'} • Agra Hub
                 </span>
               </div>
               <button
@@ -1048,8 +1056,31 @@ export function AdminPage() {
           </div>
         </header>
 
-        {/* Active View Content */}
-        {section === 'dashboard' && (
+        {/* Active View Content (Enforced by Server-Resolved Permissions) */}
+        {(() => {
+          const navDef = NAV_ITEMS.find((n) => n.id === section);
+          const allowed =
+            !navDef ||
+            Boolean(user?.isSuperAdmin) ||
+            hasAnyPermission(user?.effectivePermissions, navDef.requiredPermissions);
+          if (!allowed) {
+            return (
+              <main className="p-8">
+                <div className="max-w-lg mx-auto bg-surface rounded-md border border-outline-variant p-6 text-center flex flex-col items-center gap-3">
+                  <span className="material-symbols-outlined text-[40px] text-primary">lock</span>
+                  <h2 className="font-headline text-[22px] font-semibold">Access Restricted</h2>
+                  <p className="text-sm text-on-surface-variant">
+                    Your current role ({user?.rbacRoleName || user?.role}) does not have permission to view{' '}
+                    <strong>{navDef?.label}</strong>. Contact the Owner to request access.
+                  </p>
+                </div>
+              </main>
+            );
+          }
+          return null;
+        })()}
+        {section === 'dashboard' &&
+          (Boolean(user?.isSuperAdmin) || hasAnyPermission(user?.effectivePermissions, ['dashboard.view'])) && (
           <AdminDashboardView
             data={dashboard}
             loading={dashLoading}

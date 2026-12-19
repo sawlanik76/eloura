@@ -433,7 +433,19 @@ router.get('/me', async (req, res, next) => {
         loyaltyTransactions: { orderBy: { createdAt: 'desc' }, take: 20 },
       },
     });
-    res.json({ user: full });
+    res.json({
+      user: full
+        ? {
+            ...full,
+            rbacRoleId: req.user.rbacRoleId,
+            rbacRoleName: req.user.rbacRoleName,
+            rbacRoleSlug: req.user.rbacRoleSlug,
+            isSuperAdmin: req.user.isSuperAdmin,
+            staffMemberId: req.user.staffMemberId,
+            effectivePermissions: req.user.effectivePermissions,
+          }
+        : null,
+    });
   } catch (err) {
     next(err);
   }

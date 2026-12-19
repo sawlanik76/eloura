@@ -134,6 +134,12 @@ export interface UserProfile {
   email: string | null;
   phone: string | null;
   role: 'customer' | 'staff' | 'owner';
+  rbacRoleId?: string | null;
+  rbacRoleName?: string | null;
+  rbacRoleSlug?: string | null;
+  isSuperAdmin?: boolean;
+  staffMemberId?: string | null;
+  effectivePermissions?: string[];
   isActive?: boolean;
   mfaEnabled?: boolean;
   lastLoginAt?: string | null;

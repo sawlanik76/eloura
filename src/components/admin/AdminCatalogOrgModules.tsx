@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { apiRequest, ApiError } from '../../lib/api';
 import { MfaSecurityCard } from '../MfaSecurityCard';
+import { AdminPeopleAccessModule } from './AdminPeopleAccessModule';
+import { useStore } from '../../context/StoreContext';
+import { hasAnyPermission } from '../../../shared/permissions';
 import {
   formatInr,
   getStaffStatusBadge,
@@ -1744,6 +1747,17 @@ export function AdminSettingsView({
   onToggleBanner: (id: string, isActive: boolean) => Promise<void>;
   onModerateReview: (id: string, status: 'approved' | 'rejected') => Promise<void>;
 }) {
+  const { user: currentUser } = useStore();
+  const canViewPeopleAccess = Boolean(
+    currentUser?.isSuperAdmin ||
+      hasAnyPermission(currentUser?.effectivePermissions, ['access.view_users', 'access.manage_roles', 'access.view_access_logs'])
+  );
+  const canViewStorefrontSettings = Boolean(
+    currentUser?.isSuperAdmin || hasAnyPermission(currentUser?.effectivePermissions, ['settings.view'])
+  );
+  const [settingsTab, setSettingsTab] = useState<'storefront' | 'people_access'>(
+    canViewStorefrontSettings ? 'storefront' : 'people_access'
+  );
   const [couponForm, setCouponForm] = useState({
     code: '',
     description: '',
@@ -1760,14 +1774,47 @@ export function AdminSettingsView({
 
   return (
     <main className="p-6 flex flex-col gap-6">
-      <div>
-        <h1 className="font-headline text-[28px] font-semibold text-on-surface">
-          Storefront Settings &amp; Merchandising
-        </h1>
-        <p className="text-[14px] text-on-surface-variant">
-          Configure promo coupons, seasonal storefront banners, review moderation, and official @eloura brand hubs.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-headline text-[28px] font-semibold text-on-surface">
+            {settingsTab === 'people_access' ? 'Settings · People & Access' : 'Storefront Settings & Merchandising'}
+          </h1>
+          <p className="text-[14px] text-on-surface-variant">
+            {settingsTab === 'people_access'
+              ? 'Manage staff access profiles, customizable roles, granular permissions, and access audit logs.'
+              : 'Configure promo coupons, seasonal storefront banners, review moderation, and official @eloura brand hubs.'}
+          </p>
+        </div>
+        <div className="flex gap-2 bg-surface p-1 rounded-md border border-outline-variant">
+          {canViewStorefrontSettings && (
+            <button
+              type="button"
+              onClick={() => setSettingsTab('storefront')}
+              className={`px-4 py-2 rounded text-[13px] font-semibold cursor-pointer ${
+                settingsTab === 'storefront' ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-surface-warm'
+              }`}
+            >
+              Storefront Settings
+            </button>
+          )}
+          {canViewPeopleAccess && (
+            <button
+              type="button"
+              onClick={() => setSettingsTab('people_access')}
+              className={`px-4 py-2 rounded text-[13px] font-semibold cursor-pointer ${
+                settingsTab === 'people_access' ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-surface-warm'
+              }`}
+            >
+              People &amp; Access
+            </button>
+          )}
+        </div>
       </div>
+
+      {settingsTab === 'people_access' && canViewPeopleAccess ? (
+        <AdminPeopleAccessModule />
+      ) : (
+        <>
 
       {/* Brand Identity Summary */}
       <section className="bg-surface rounded-md border border-outline-variant p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1980,6 +2027,8 @@ export function AdminSettingsView({
           </div>
         </section>
       </div>
+        </>
+      )}
     </main>
   );
 }
