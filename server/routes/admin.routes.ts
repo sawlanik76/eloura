@@ -1208,23 +1208,37 @@ router.post('/products', requirePermission('products.create'), validateBody(prod
 
 router.patch(
   '/products/:id',
+  requireAnyPermission(['products.edit', 'products.manage_variants_photos']),
   validateBody(
     z.object({
       name: z.string().trim().min(3).optional(),
       basePriceInr: z.number().int().min(100).optional(),
       isBestSeller: z.boolean().optional(),
       isActive: z.boolean().optional(),
+      images: z.array(z.string().trim().min(1)).optional(),
     })
   ),
   async (req, res, next) => {
     try {
+      if (req.body.images !== undefined && !hasPerm(req, 'products.manage_variants_photos')) {
+        throw new AppError(403, 'FORBIDDEN_PERMISSION', 'Missing required permission: products.manage_variants_photos');
+      }
+      const { images, ...rest } = req.body;
       const updated = await prisma.product.update({
         where: { id: String(req.params.id) },
-        data: req.body,
+        data: {
+          ...rest,
+          ...(images !== undefined ? { imagesJson: JSON.stringify(images) } : {}),
+        },
         include: { category: true, variants: true },
       });
       await recordAudit(req.user!, 'UPDATE_PRODUCT', 'Product', updated.id, req.body);
-      res.json({ product: updated });
+      res.json({
+        product: {
+          ...updated,
+          images: JSON.parse(updated.imagesJson || '[]') as string[],
+        },
+      });
     } catch (err) {
       next(err);
     }

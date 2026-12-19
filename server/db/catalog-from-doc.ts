@@ -633,6 +633,7 @@ export async function syncCatalogFromDocument() {
         },
       });
     } else {
+      const existingProdImgs = JSON.parse(existing.imagesJson || '[]') as string[];
       await prisma.product.update({
         where: { id: existing.id },
         data: {
@@ -649,12 +650,14 @@ export async function syncCatalogFromDocument() {
           isBestSeller: item.isBestSeller,
           isFeatured: item.isFeatured,
           isActive: true,
-          imagesJson: JSON.stringify(item.images),
+          ...(existingProdImgs.length === 0 ? { imagesJson: JSON.stringify(item.images) } : {}),
           tagsJson: JSON.stringify(item.tags),
         },
       });
       for (const v of item.variants) {
         const vImgs = v.images || item.images;
+        const existingVar = await prisma.productVariant.findUnique({ where: { sku: v.sku } });
+        const existingVarImgs = existingVar ? (JSON.parse(existingVar.imagesJson || '[]') as string[]) : [];
         await prisma.productVariant.upsert({
           where: { sku: v.sku },
           update: {
@@ -663,7 +666,7 @@ export async function syncCatalogFromDocument() {
             colorName: v.colorName,
             colorHex: v.colorHex,
             priceInr: v.priceInr,
-            imagesJson: JSON.stringify(vImgs),
+            ...(existingVarImgs.length === 0 ? { imagesJson: JSON.stringify(vImgs) } : {}),
             isActive: true,
           },
           create: {

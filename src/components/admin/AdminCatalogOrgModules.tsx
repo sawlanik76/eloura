@@ -420,12 +420,17 @@ export function AdminProductsView({
   ) => Promise<void>;
   onDeleteCategory: (id: string) => Promise<void>;
 }) {
+  const { user: prodUser, notify: prodNotify } = useStore();
+  const canManagePhotos = Boolean(
+    prodUser?.isSuperAdmin || hasAnyPermission(prodUser?.effectivePermissions, ['products.manage_variants_photos'])
+  );
   const [subTab, setSubTab] = useState<'products' | 'categories'>('products');
   const [showForm, setShowForm] = useState(initialShowCreate);
   const [uploading, setUploading] = useState(false);
   const [catUploading, setCatUploading] = useState(false);
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [customizingProductId, setCustomizingProductId] = useState<string | null>(null);
+  const [productImagesDraft, setProductImagesDraft] = useState<string[]>([]);
   const [variantBusyId, setVariantBusyId] = useState<string | null>(null);
   const [variantEdits, setVariantEdits] = useState<
     Record<string, { colorName: string; colorHex: string; size: string; priceInr: number; stock: number; images: string[] }>
@@ -440,6 +445,21 @@ export function AdminProductsView({
   });
   const customizingProduct = products.find((p) => p.id === customizingProductId) || null;
 
+  const moveImage = (arr: string[], from: number, to: number): string[] => {
+    if (to < 0 || to >= arr.length) return arr;
+    const next = [...arr];
+    const [picked] = next.splice(from, 1);
+    next.splice(to, 0, picked);
+    return next;
+  };
+
+  const makeFirstImage = (arr: string[], idx: number): string[] => {
+    if (idx <= 0 || idx >= arr.length) return arr;
+    const next = [...arr];
+    const [picked] = next.splice(idx, 1);
+    return [picked, ...next];
+  };
+
   const openCustomizer = (p: (typeof products)[number]) => {
     const initial: typeof variantEdits = {};
     for (const v of p.variants) {
@@ -452,6 +472,7 @@ export function AdminProductsView({
         images: v.images && v.images.length > 0 ? v.images : p.images,
       };
     }
+    setProductImagesDraft(p.images || []);
     setVariantEdits(initial);
     setNewVariantForm({
       colorName: '',
@@ -464,7 +485,7 @@ export function AdminProductsView({
     setCustomizingProductId(p.id);
   };
 
-  const uploadVariantImage = async (file: File | undefined, targetVariantId: string | 'new') => {
+  const uploadVariantImage = async (file: File | undefined, targetVariantId: string | 'new' | 'product') => {
     if (!file) return;
     setVariantBusyId(targetVariantId);
     try {
@@ -473,6 +494,8 @@ export function AdminProductsView({
       const res = await apiRequest<{ url: string }>('/admin/upload', { method: 'POST', body: fd });
       if (targetVariantId === 'new') {
         setNewVariantForm((prev) => ({ ...prev, images: [...prev.images, res.url] }));
+      } else if (targetVariantId === 'product') {
+        setProductImagesDraft((prev) => [...prev, res.url]);
       } else {
         setVariantEdits((prev) => ({
           ...prev,
@@ -483,7 +506,24 @@ export function AdminProductsView({
         }));
       }
     } catch (err) {
-      console.error(err instanceof ApiError ? err.message : err);
+      prodNotify('error', err instanceof ApiError ? err.message : 'Upload failed.');
+    } finally {
+      setVariantBusyId(null);
+    }
+  };
+
+  const saveProductImagesOrder = async () => {
+    if (!customizingProduct) return;
+    setVariantBusyId('product');
+    try {
+      await apiRequest(`/admin/products/${customizingProduct.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ images: productImagesDraft }),
+      });
+      prodNotify('success', 'Main cover & gallery order saved.');
+      if (onRefreshProducts) await onRefreshProducts();
+    } catch (err) {
+      prodNotify('error', err instanceof ApiError ? err.message : 'Could not save gallery order.');
     } finally {
       setVariantBusyId(null);
     }
@@ -498,7 +538,10 @@ export function AdminProductsView({
         method: 'PATCH',
         body: JSON.stringify(draft),
       });
+      prodNotify('success', `${draft.colorName} photos & details saved.`);
       if (onRefreshProducts) await onRefreshProducts();
+    } catch (err) {
+      prodNotify('error', err instanceof ApiError ? err.message : 'Could not save variant.');
     } finally {
       setVariantBusyId(null);
     }
@@ -977,13 +1020,15 @@ export function AdminProductsView({
                   </td>
                   <td className="py-3 px-4 text-right">
                     <div className="inline-flex flex-wrap justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openCustomizer(p)}
-                        className="px-2.5 py-1.5 rounded-sm bg-primary/10 text-primary border border-primary/25 text-[11px] font-semibold hover:bg-primary hover:text-on-primary cursor-pointer"
-                      >
-                        Colors &amp; Photos
-                      </button>
+                      {canManagePhotos && (
+                        <button
+                          type="button"
+                          onClick={() => openCustomizer(p)}
+                          className="px-2.5 py-1.5 rounded-sm bg-primary/10 text-primary border border-primary/25 text-[11px] font-semibold hover:bg-primary hover:text-on-primary cursor-pointer"
+                        >
+                          Colors &amp; Photos
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => void onToggleProduct(p.id, { isBestSeller: !p.isBestSeller })}
@@ -1037,6 +1082,88 @@ export function AdminProductsView({
               >
                 Close
               </button>
+            </div>
+
+            {/* Main Product Cover & Gallery Order */}
+            <div className="bg-surface-warm rounded-md border border-primary/25 p-4 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-primary uppercase tracking-wider">
+                    Main Storefront Cover &amp; Gallery Order
+                  </div>
+                  <p className="text-[11px] text-on-surface-variant">
+                    Photo #1 is shown first on Shop cards and as default cover. Use arrows or &ldquo;1st&rdquo; to reorder.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={variantBusyId === 'product'}
+                  onClick={() => void saveProductImagesOrder()}
+                  className="px-3.5 py-2 rounded bg-primary text-on-primary text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {variantBusyId === 'product' ? 'Saving...' : 'Save Cover Order'}
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {productImagesDraft.map((img, idx) => (
+                  <div key={`${img}-main-${idx}`} className="flex flex-col items-center gap-1 bg-surface p-1.5 rounded border border-outline-variant">
+                    <div className="relative w-16 h-20 rounded overflow-hidden">
+                      <img src={img} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                      {idx === 0 && (
+                        <span className="absolute top-0.5 left-0.5 px-1.5 py-0.5 rounded bg-primary text-white text-[9px] font-bold">
+                          1st
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setProductImagesDraft((prev) => prev.filter((_, i) => i !== idx))}
+                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-charcoal/80 text-white text-[10px] flex items-center justify-center cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => setProductImagesDraft((prev) => moveImage(prev, idx, idx - 1))}
+                        className="px-1.5 py-0.5 rounded border border-outline-variant text-[10px] disabled:opacity-30 cursor-pointer"
+                        title="Move Left"
+                      >
+                        ←
+                      </button>
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setProductImagesDraft((prev) => makeFirstImage(prev, idx))}
+                          className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-semibold cursor-pointer"
+                          title="Make First Photo"
+                        >
+                          1st
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={idx === productImagesDraft.length - 1}
+                        onClick={() => setProductImagesDraft((prev) => moveImage(prev, idx, idx + 1))}
+                        className="px-1.5 py-0.5 rounded border border-outline-variant text-[10px] disabled:opacity-30 cursor-pointer"
+                        title="Move Right"
+                      >
+                        →
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <label className="w-16 h-24 rounded border border-dashed border-primary/50 bg-surface flex flex-col items-center justify-center text-[10px] font-semibold text-primary cursor-pointer hover:bg-primary/5">
+                  <span>{variantBusyId === 'product' ? '...' : '+ Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => void uploadVariantImage(e.target.files?.[0], 'product')}
+                  />
+                </label>
+              </div>
             </div>
 
             {/* Existing Variants */}
@@ -1117,25 +1244,74 @@ export function AdminProductsView({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       {draft.images.map((img, idx) => (
-                        <div key={`${img}-${idx}`} className="relative w-14 h-16 rounded border border-outline-variant overflow-hidden bg-surface">
-                          <img src={img} alt={draft.colorName} className="w-full h-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setVariantEdits((prev) => ({
-                                ...prev,
-                                [v.id]: {
-                                  ...draft,
-                                  images: draft.images.filter((_, i) => i !== idx),
-                                },
-                              }))
-                            }
-                            className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-charcoal/80 text-white text-[10px] flex items-center justify-center"
-                          >
-                            ×
-                          </button>
+                        <div key={`${img}-${idx}`} className="flex flex-col items-center gap-1 bg-surface p-1.5 rounded border border-outline-variant">
+                          <div className="relative w-14 h-16 rounded overflow-hidden">
+                            <img src={img} alt={draft.colorName} className="w-full h-full object-cover" />
+                            {idx === 0 && (
+                              <span className="absolute top-0.5 left-0.5 px-1 rounded bg-primary text-white text-[9px] font-bold">
+                                1st
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setVariantEdits((prev) => ({
+                                  ...prev,
+                                  [v.id]: {
+                                    ...draft,
+                                    images: draft.images.filter((_, i) => i !== idx),
+                                  },
+                                }))
+                              }
+                              className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-charcoal/80 text-white text-[10px] flex items-center justify-center cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() =>
+                                setVariantEdits((prev) => ({
+                                  ...prev,
+                                  [v.id]: { ...draft, images: moveImage(draft.images, idx, idx - 1) },
+                                }))
+                              }
+                              className="px-1 py-0.5 rounded border border-outline-variant text-[10px] disabled:opacity-30 cursor-pointer"
+                            >
+                              ←
+                            </button>
+                            {idx > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setVariantEdits((prev) => ({
+                                    ...prev,
+                                    [v.id]: { ...draft, images: makeFirstImage(draft.images, idx) },
+                                  }))
+                                }
+                                className="px-1 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-semibold cursor-pointer"
+                              >
+                                1st
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={idx === draft.images.length - 1}
+                              onClick={() =>
+                                setVariantEdits((prev) => ({
+                                  ...prev,
+                                  [v.id]: { ...draft, images: moveImage(draft.images, idx, idx + 1) },
+                                }))
+                              }
+                              className="px-1 py-0.5 rounded border border-outline-variant text-[10px] disabled:opacity-30 cursor-pointer"
+                            >
+                              →
+                            </button>
+                          </div>
                         </div>
                       ))}
                       <label className="w-14 h-16 rounded border border-dashed border-primary/50 bg-surface flex flex-col items-center justify-center text-[10px] font-semibold text-primary cursor-pointer hover:bg-primary/5">
