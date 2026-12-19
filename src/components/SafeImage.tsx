@@ -10,7 +10,7 @@ interface SafeImageProps {
 
 function resolveThumbSrc(src: string, thumb: boolean): string {
   if (!thumb || !src) return src;
-  return src.replace(/^(\/images\/catalog\/image\d+)\.webp$/, '$1_thumb.webp');
+  return src.replace(/^(\/images\/catalog\/(?:v2_)?image\d+)\.webp$/, '$1_thumb.webp');
 }
 
 export function SafeImage({ src, alt, className = '', priority = false, thumb = false }: SafeImageProps) {

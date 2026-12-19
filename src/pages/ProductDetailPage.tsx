@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { apiRequest, ApiError } from '../lib/api';
 import type { Product, ProductVariant } from '../types/api';
 import { SafeImage } from '../components/SafeImage';
+import { ProductGallery } from '../components/ProductGallery';
 import { ProductCard } from '../components/ProductCard';
 import { useStore } from '../context/StoreContext';
 
@@ -13,7 +14,6 @@ export function ProductDetailPage() {
   const [related, setRelated] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
-  const [zoomOpen, setZoomOpen] = useState(false);
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -159,42 +159,13 @@ export function ProductDetailPage() {
 
       {/* Main Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        {/* Gallery */}
-        <div className="lg:col-span-7 flex flex-col gap-4 lg:sticky lg:top-24">
-          <div className="relative aspect-[3/4] max-h-[640px] w-full rounded-md overflow-hidden bg-surface-container border border-outline-variant group">
-            <SafeImage
-              src={galleryImages[activeImage] || galleryImages[0] || ''}
-              alt={`${product.name} — ${selectedVariant?.colorName || ''}`}
-              className="w-full h-full object-cover cursor-zoom-in"
-            />
-            <button
-              type="button"
-              onClick={() => setZoomOpen(true)}
-              aria-label="Zoom product photo"
-              className="absolute bottom-4 right-4 min-w-[44px] min-h-[44px] px-3 rounded-full bg-surface/90 text-on-surface shadow-sm inline-flex items-center gap-1.5 text-xs font-semibold"
-            >
-              <span className="material-symbols-outlined text-[18px]">zoom_in</span>
-              <span>Zoom</span>
-            </button>
-          </div>
-
-          {galleryImages.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto pb-1">
-              {galleryImages.map((img, i) => (
-                <button
-                  key={`${img}-${i}`}
-                  type="button"
-                  onClick={() => setActiveImage(i)}
-                  className={`w-20 h-24 rounded-sm overflow-hidden border-2 shrink-0 ${
-                    activeImage === i ? 'border-primary' : 'border-outline-variant'
-                  }`}
-                >
-                  <SafeImage src={img} alt={`${product.name} view ${i + 1}`} className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* Swipeable Gallery with Arrows & Interactive Zoom */}
+        <ProductGallery
+          images={galleryImages}
+          alt={`${product.name} — ${selectedVariant?.colorName || ''}`}
+          activeIndex={activeImage}
+          onChangeIndex={setActiveImage}
+        />
 
         {/* Purchase Module */}
         <div className="lg:col-span-5 flex flex-col gap-6 bg-surface-warm p-6 sm:p-8 rounded-md border border-outline-variant">
@@ -517,27 +488,6 @@ export function ProductDetailPage() {
           Add to Bag
         </button>
       </div>
-
-      {/* Zoom Modal */}
-      {zoomOpen && (
-        <div className="fixed inset-0 z-50 bg-charcoal/85 flex items-center justify-center p-4" onClick={() => setZoomOpen(false)}>
-          <div className="max-w-3xl max-h-[90vh] relative" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => setZoomOpen(false)}
-              aria-label="Close zoom"
-              className="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-full bg-surface text-on-surface flex items-center justify-center shadow"
-            >
-              <span className="material-symbols-outlined">close</span>
-            </button>
-            <SafeImage
-              src={galleryImages[activeImage] || galleryImages[0] || ''}
-              alt={product.name}
-              className="max-h-[85vh] w-auto rounded-md object-contain"
-            />
-          </div>
-        </div>
-      )}
 
       {/* Size Chart Modal */}
       {sizeChartOpen && (
