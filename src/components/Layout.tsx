@@ -6,6 +6,7 @@ import { useStore } from '../context/StoreContext';
 import { CartDrawer } from './CartDrawer';
 import { SearchModal } from './SearchModal';
 import { OfferPopups } from './OfferPopups';
+import { AccountMenuDropdown } from './AccountMenuDropdown';
 
 function formatCountdown(endsAtIso?: string | null): string {
   if (!endsAtIso) return 'Limited Winter Offer';
@@ -163,13 +164,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 </span>
               )}
             </Link>
-            <Link
-              to={user ? '/account' : '/login'}
-              aria-label={user ? 'My Account' : 'Sign in with OTP'}
-              className="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-full text-on-surface hover:bg-surface-warm transition-colors"
-            >
-              <span className="material-symbols-outlined text-[22px]">person</span>
-            </Link>
+            <AccountMenuDropdown />
             {user && ['owner', 'staff'].includes(user.role) && (
               <Link
                 to="/admin"

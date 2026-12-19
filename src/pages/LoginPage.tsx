@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiRequest, ApiError } from '../lib/api';
 import { useStore } from '../context/StoreContext';
 import { TurnstileWidget } from '../components/TurnstileWidget';
@@ -17,6 +17,8 @@ const YARN_PROGRESS: Record<StepState, number> = {
 export function LoginPage() {
   const { cart, refreshUser, refreshCart, refreshWishlist, notify } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (location.state as { from?: string } | null)?.from;
 
   const [mode, setMode] = useState<AuthMode>('otp');
   const [step, setStep] = useState<StepState>('identify');
@@ -60,7 +62,9 @@ export function LoginPage() {
     await Promise.all([refreshUser(), refreshCart(), refreshWishlist()]);
     notify('success', `Welcome back, ${user.name}!`);
     setTimeout(() => {
-      if (['owner', 'staff'].includes(user.role)) {
+      if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')) {
+        navigate(returnTo, { replace: true });
+      } else if (['owner', 'staff'].includes(user.role)) {
         navigate('/admin');
       } else {
         navigate('/account');

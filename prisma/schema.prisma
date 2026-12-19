@@ -38,9 +38,13 @@ model User {
   mfaSecret           String?
   mfaBackupCodesJson  String?
   lastLoginAt         DateTime?
-  loyaltyPoints       Int                  @default(0)
-  segment             String               @default("new") // new | repeat | vip | inactive
-  mfaLastStep         Int?
+  loyaltyPoints             Int                  @default(0)
+  segment                   String               @default("new") // new | repeat | vip | inactive
+  emailPrefsOrderUpdates    Boolean              @default(true)
+  emailPrefsPromotions      Boolean              @default(false)
+  whatsappPrefsOrderUpdates Boolean              @default(true)
+  whatsappPrefsPromotions   Boolean              @default(false)
+  mfaLastStep               Int?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   addresses           Address[]

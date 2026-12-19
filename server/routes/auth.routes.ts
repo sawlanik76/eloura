@@ -559,6 +559,10 @@ router.get('/me', async (req, res, next) => {
         role: true,
         loyaltyPoints: true,
         segment: true,
+        emailPrefsOrderUpdates: true,
+        emailPrefsPromotions: true,
+        whatsappPrefsOrderUpdates: true,
+        whatsappPrefsPromotions: true,
         mfaEnabled: true,
         addresses: { orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }] },
         loyaltyTransactions: { orderBy: { createdAt: 'desc' }, take: 20 },
@@ -672,6 +676,106 @@ router.post(
         },
       });
       res.status(201).json({ address: created });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.patch(
+  '/preferences',
+  requireAuth,
+  validateBody(
+    z.object({
+      emailPrefsOrderUpdates: z.boolean().optional(),
+      emailPrefsPromotions: z.boolean().optional(),
+      whatsappPrefsOrderUpdates: z.boolean().optional(),
+      whatsappPrefsPromotions: z.boolean().optional(),
+    })
+  ),
+  async (req, res, next) => {
+    try {
+      const updated = await prisma.user.update({
+        where: { id: req.user!.id },
+        data: {
+          ...(req.body.emailPrefsOrderUpdates !== undefined
+            ? { emailPrefsOrderUpdates: req.body.emailPrefsOrderUpdates }
+            : {}),
+          ...(req.body.emailPrefsPromotions !== undefined
+            ? { emailPrefsPromotions: req.body.emailPrefsPromotions }
+            : {}),
+          ...(req.body.whatsappPrefsOrderUpdates !== undefined
+            ? { whatsappPrefsOrderUpdates: req.body.whatsappPrefsOrderUpdates }
+            : {}),
+          ...(req.body.whatsappPrefsPromotions !== undefined
+            ? { whatsappPrefsPromotions: req.body.whatsappPrefsPromotions }
+            : {}),
+        },
+        select: {
+          emailPrefsOrderUpdates: true,
+          emailPrefsPromotions: true,
+          whatsappPrefsOrderUpdates: true,
+          whatsappPrefsPromotions: true,
+        },
+      });
+      res.json({ preferences: updated });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.patch(
+  '/addresses/:id',
+  requireAuth,
+  validateBody(
+    z.object({
+      fullName: z.string().trim().min(2).max(80).optional(),
+      phone: z.string().trim().min(8).max(20).optional(),
+      line1: z.string().trim().min(3).max(200).optional(),
+      line2: z.string().trim().max(200).nullable().optional(),
+      locality: z.string().trim().max(120).nullable().optional(),
+      landmark: z.string().trim().max(120).nullable().optional(),
+      city: z.string().trim().min(2).max(80).optional(),
+      state: z.string().trim().min(2).max(80).optional(),
+      pincode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit PIN code.').optional(),
+      isDefault: z.boolean().optional(),
+    })
+  ),
+  async (req, res, next) => {
+    try {
+      const existing = await prisma.address.findFirst({
+        where: { id: String(req.params.id), userId: req.user!.id },
+      });
+      if (!existing) {
+        throw new AppError(404, 'ADDRESS_NOT_FOUND', 'Saved address not found.');
+      }
+
+      if (req.body.isDefault) {
+        await prisma.address.updateMany({
+          where: { userId: req.user!.id },
+          data: { isDefault: false },
+        });
+      }
+
+      const updated = await prisma.address.update({
+        where: { id: existing.id },
+        data: {
+          ...(req.body.fullName !== undefined ? { fullName: req.body.fullName } : {}),
+          ...(req.body.phone !== undefined ? { phone: req.body.phone } : {}),
+          ...(req.body.line1 !== undefined ? { line1: req.body.line1 } : {}),
+          ...(req.body.line2 !== undefined ? { line2: req.body.line2 } : {}),
+          ...(req.body.locality !== undefined ? { locality: req.body.locality } : {}),
+          ...(req.body.landmark !== undefined ? { landmark: req.body.landmark } : {}),
+          ...(req.body.city !== undefined ? { city: req.body.city } : {}),
+          ...(req.body.state !== undefined
+            ? { state: normalizeIndianStateName(req.body.state) || req.body.state }
+            : {}),
+          ...(req.body.pincode !== undefined ? { pincode: req.body.pincode } : {}),
+          ...(req.body.isDefault !== undefined ? { isDefault: req.body.isDefault } : {}),
+        },
+      });
+      res.json({ address: updated });
     } catch (err) {
       next(err);
     }

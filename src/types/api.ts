@@ -145,6 +145,10 @@ export interface UserProfile {
   lastLoginAt?: string | null;
   loyaltyPoints: number;
   segment: string;
+  emailPrefsOrderUpdates?: boolean;
+  emailPrefsPromotions?: boolean;
+  whatsappPrefsOrderUpdates?: boolean;
+  whatsappPrefsPromotions?: boolean;
   addresses?: Address[];
   loyaltyTransactions?: {
     id: string;

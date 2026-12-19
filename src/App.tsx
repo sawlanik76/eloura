@@ -30,7 +30,7 @@ export default function App() {
                   <Route path="/product/:slug" element={<ProductDetailPage />} />
                   <Route path="/checkout" element={<CheckoutPage />} />
                   <Route path="/login" element={<LoginPage />} />
-                  <Route path="/account" element={<AccountPage />} />
+                  <Route path="/account/*" element={<AccountPage />} />
                   <Route path="/track" element={<OrderTrackingPage />} />
                   <Route path="/track/:orderNumber" element={<OrderTrackingPage />} />
                   <Route path="/wishlist" element={<WishlistPage />} />
