@@ -43,11 +43,11 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: true,
     images: [
-      '/images/catalog/image25.png',
-      '/images/catalog/image20.png',
-      '/images/catalog/image11.png',
-      '/images/catalog/image30.png',
-      '/images/catalog/image10.png',
+      '/images/catalog/image25.webp',
+      '/images/catalog/image20.webp',
+      '/images/catalog/image11.webp',
+      '/images/catalog/image30.webp',
+      '/images/catalog/image10.webp',
     ],
     tags: ['kids', 'cardigan', 'handmade', 'ivory', 'berry', 'made-by-mother'],
     variants: [
@@ -72,9 +72,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: true,
     images: [
-      '/images/catalog/image5.png',
-      '/images/catalog/image16.png',
-      '/images/catalog/image9.png',
+      '/images/catalog/image5.webp',
+      '/images/catalog/image16.webp',
+      '/images/catalog/image9.webp',
     ],
     tags: ['kids', 'sweater', 'floral', 'sky-blue', 'handmade'],
     variants: [
@@ -98,9 +98,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: true,
     images: [
-      '/images/catalog/image28.png',
-      '/images/catalog/image39.png',
-      '/images/catalog/image13.png',
+      '/images/catalog/image28.webp',
+      '/images/catalog/image39.webp',
+      '/images/catalog/image13.webp',
     ],
     tags: ['kids', 'sweater', 'cable-knit', 'emerald', 'green'],
     variants: [
@@ -124,9 +124,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: true,
     images: [
-      '/images/catalog/image17.png',
-      '/images/catalog/image27.png',
-      '/images/catalog/image38.png',
+      '/images/catalog/image17.webp',
+      '/images/catalog/image27.webp',
+      '/images/catalog/image38.webp',
     ],
     tags: ['kids', 'waistcoat', 'sage', 'maroon', '4-years'],
     variants: [
@@ -149,9 +149,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: true,
     images: [
-      '/images/catalog/image15.png',
-      '/images/catalog/image36.png',
-      '/images/catalog/image23.png',
+      '/images/catalog/image15.webp',
+      '/images/catalog/image36.webp',
+      '/images/catalog/image23.webp',
     ],
     tags: ['kids', 'set', '3-piece', 'tangerine', 'orange', '2-years'],
     variants: [
@@ -174,9 +174,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: false,
     isFeatured: true,
     images: [
-      '/images/catalog/image14.png',
-      '/images/catalog/image21.png',
-      '/images/catalog/image4.png',
+      '/images/catalog/image14.webp',
+      '/images/catalog/image21.webp',
+      '/images/catalog/image4.webp',
     ],
     tags: ['kids', 'striped', 'green', 'yellow', '2-years'],
     variants: [
@@ -199,9 +199,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: false,
     images: [
-      '/images/catalog/image1.png',
-      '/images/catalog/image6.png',
-      '/images/catalog/image12.png',
+      '/images/catalog/image1.webp',
+      '/images/catalog/image6.webp',
+      '/images/catalog/image12.webp',
     ],
     tags: ['kids', 'caramel', 'turtleneck', 'cable-knit', '2-years'],
     variants: [
@@ -224,9 +224,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: true,
     images: [
-      '/images/catalog/image37.png',
-      '/images/catalog/image29.png',
-      '/images/catalog/image34.png',
+      '/images/catalog/image37.webp',
+      '/images/catalog/image29.webp',
+      '/images/catalog/image34.webp',
     ],
     tags: ['kids', 'yellow', 'teddy', 'applique', '2-years'],
     variants: [
@@ -249,9 +249,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: true,
     images: [
-      '/images/catalog/image19.png',
-      '/images/catalog/image7.png',
-      '/images/catalog/image24.png',
+      '/images/catalog/image19.webp',
+      '/images/catalog/image7.webp',
+      '/images/catalog/image24.webp',
     ],
     tags: ['kids', 'boys', 'colorblock', 'grey', '7-8-years'],
     variants: [
@@ -274,9 +274,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: false,
     isFeatured: true,
     images: [
-      '/images/catalog/image2.png',
-      '/images/catalog/image18.png',
-      '/images/catalog/image22.png',
+      '/images/catalog/image2.webp',
+      '/images/catalog/image18.webp',
+      '/images/catalog/image22.webp',
     ],
     tags: ['kids', 'ivory', 'teal', 'waistcoat', '4-years'],
     variants: [
@@ -299,9 +299,9 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: true,
     images: [
-      '/images/catalog/image35.png',
-      '/images/catalog/image32.png',
-      '/images/catalog/image8.png',
+      '/images/catalog/image35.webp',
+      '/images/catalog/image32.webp',
+      '/images/catalog/image8.webp',
     ],
     tags: ['kids', 'ivory', 'cable-knit', 'classic', '6-years'],
     variants: [
@@ -324,10 +324,10 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     isBestSeller: true,
     isFeatured: true,
     images: [
-      '/images/catalog/image33.png',
-      '/images/catalog/image31.png',
-      '/images/catalog/image3.png',
-      '/images/catalog/image26.png',
+      '/images/catalog/image33.webp',
+      '/images/catalog/image31.webp',
+      '/images/catalog/image3.webp',
+      '/images/catalog/image26.webp',
     ],
     tags: ['junior', 'black', 'crimson', 'striped', '10-12-years'],
     variants: [
@@ -369,19 +369,19 @@ export async function syncCatalogFromDocument() {
     sweaters: {
       name: 'Sweaters',
       description: 'Hand-knitted pure wool pullovers crafted with love by mothers',
-      imageUrl: '/images/catalog/image35.png',
+      imageUrl: '/images/catalog/image35.webp',
       sortOrder: 1,
     },
     cardigans: {
       name: 'Cardigans',
       description: 'Buttoned heirloom hand-knitted cardigans in soft baby wool',
-      imageUrl: '/images/catalog/image25.png',
+      imageUrl: '/images/catalog/image25.webp',
       sortOrder: 2,
     },
     kids: {
       name: 'Kids',
       description: 'Skin-friendly, itch-free hand-knitted sweaters & co-ord sets for kids',
-      imageUrl: '/images/catalog/image5.png',
+      imageUrl: '/images/catalog/image5.webp',
       sortOrder: 3,
     },
   };

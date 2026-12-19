@@ -11,7 +11,7 @@ const HERO_SLIDES = [
     badge: 'Eloura · Made by Mother · Winter 2026',
     title: 'Every Stitch Tells a Story',
     subtitle: 'Handmade sweaters from kids to adults — crafted with love by mothers using 100% pure skin-friendly wool, plus our Hand-Knitting Learning Academy in Agra.',
-    image: '/images/hero-made-by-mother.jpg',
+    image: '/images/hero-made-by-mother.webp',
     alt: 'Mother hand-knitting a deep maroon cable sweater beside finished wool sweaters and yarn',
     primaryCta: { label: 'Shop Winter Collection', to: '/shop' },
     secondaryCta: { label: 'Knitting Academy', to: '/about' },
@@ -20,7 +20,7 @@ const HERO_SLIDES = [
     badge: 'Eloura Learning Academy · Agra',
     title: 'Woven for Winter Warmth',
     subtitle: 'Heirloom hand-knitted cardigans, cable-knit pullovers, and 3-piece kids winter sets made in small batches.',
-    image: '/images/catalog/image35.png',
+    image: '/images/catalog/image35.webp',
     alt: 'Pure Ivory Heritage Cable-Knit Sweater crafted by Eloura artisans',
     primaryCta: { label: 'Browse Best Sellers', to: '/shop?sort=rating' },
     secondaryCta: { label: 'Explore Craft & Academy', to: '/about' },
@@ -29,19 +29,19 @@ const HERO_SLIDES = [
 
 const INSTAGRAM_PHOTOS = [
   {
-    src: '/images/catalog/image25.png',
+    src: '/images/catalog/image25.webp',
     alt: 'Ivory & Berry Chevron Kids Cardigan',
   },
   {
-    src: '/images/catalog/image5.png',
+    src: '/images/catalog/image5.webp',
     alt: 'Sky Blue Floral Wreath Kids Sweater',
   },
   {
-    src: '/images/catalog/image15.png',
+    src: '/images/catalog/image15.webp',
     alt: 'Tangerine 3-Piece Sweater, Trouser & Cap Set',
   },
   {
-    src: '/images/catalog/image33.png',
+    src: '/images/catalog/image33.webp',
     alt: 'Midnight Black & Crimson Colorblock Pullover',
   },
 ];
@@ -102,6 +102,7 @@ export function HomePage() {
               <SafeImage
                 src={currentSlide.image}
                 alt={currentSlide.alt}
+                priority
                 className="w-full h-full object-cover object-[72%_20%] md:object-[78%_20%]"
               />
               <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-charcoal/92 via-charcoal/62 to-transparent" />
