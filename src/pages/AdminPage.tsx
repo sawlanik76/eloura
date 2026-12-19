@@ -54,7 +54,9 @@ const NAV_ITEMS: Array<{ id: AdminSection; label: string; icon: string; required
 
 function StaffLoginGate() {
   const { refreshUser, notify } = useStore();
+  const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
   const [identifier, setIdentifier] = useState('owner@eloura.in');
+  const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [mfaStep, setMfaStep] = useState(false);
@@ -95,6 +97,39 @@ function StaffLoginGate() {
     } catch (err) {
       setTurnstileResetKey((k) => k + 1);
       notify('error', err instanceof ApiError ? err.message : 'Unable to send OTP.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verifyPasswordLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    if (turnstileEnabled && !turnstileToken) {
+      notify('error', 'Please complete the Cloudflare security check first.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await apiRequest<{ mfaRequired?: boolean; mfaChallengeToken?: string }>('/auth/login-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: identifier.trim(),
+          password,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
+      });
+      if (res.mfaRequired && res.mfaChallengeToken) {
+        setMfaChallengeToken(res.mfaChallengeToken);
+        setMfaCode('');
+        setMfaStep(true);
+        notify('info', 'Enter your Google Authenticator 6-digit code.');
+        return;
+      }
+      await refreshUser();
+      notify('success', 'Signed in to Eloura Operations Console.');
+    } catch (err) {
+      setTurnstileResetKey((k) => k + 1);
+      notify('error', err instanceof ApiError ? err.message : 'Invalid email or password.');
     } finally {
       setBusy(false);
     }
@@ -164,6 +199,29 @@ function StaffLoginGate() {
           </div>
 
           {!otpSent && !mfaStep && (
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-md bg-surface-warm border border-outline-variant">
+              <button
+                type="button"
+                onClick={() => setLoginMethod('password')}
+                className={`py-1.5 rounded text-[12px] font-semibold cursor-pointer ${
+                  loginMethod === 'password' ? 'bg-primary text-on-primary' : 'text-on-surface'
+                }`}
+              >
+                Email &amp; Password
+              </button>
+              <button
+                type="button"
+                onClick={() => setLoginMethod('otp')}
+                className={`py-1.5 rounded text-[12px] font-semibold cursor-pointer ${
+                  loginMethod === 'otp' ? 'bg-primary text-on-primary' : 'text-on-surface'
+                }`}
+              >
+                Email OTP
+              </button>
+            </div>
+          )}
+
+          {!otpSent && !mfaStep && loginMethod === 'otp' && (
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -221,6 +279,38 @@ function StaffLoginGate() {
                   {busy ? 'Verifying MFA...' : 'Verify Authenticator'}
                 </button>
               </div>
+            </form>
+          ) : !otpSent && loginMethod === 'password' ? (
+            <form onSubmit={verifyPasswordLogin} className="flex flex-col gap-3">
+              <label className="text-[12px] font-label font-semibold text-on-surface">Staff / Owner Email</label>
+              <input
+                type="email"
+                required
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                className="min-h-[44px] px-3.5 rounded-md bg-surface-warm border border-outline-variant text-[14px]"
+              />
+              <label className="text-[12px] font-label font-semibold text-on-surface">Password</label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="min-h-[44px] px-3.5 rounded-md bg-surface-warm border border-outline-variant text-[14px]"
+              />
+              <TurnstileWidget
+                onTokenChange={handleTurnstileToken}
+                onConfigLoaded={handleTurnstileConfig}
+                resetTrigger={turnstileResetKey}
+              />
+              <button
+                type="submit"
+                disabled={busy || (turnstileEnabled && !turnstileToken)}
+                className="min-h-[44px] rounded-md bg-primary text-on-primary font-label text-[14px] font-semibold hover:opacity-95 disabled:opacity-50 cursor-pointer"
+              >
+                {busy ? 'Signing in...' : 'Sign In & Verify MFA'}
+              </button>
             </form>
           ) : !otpSent ? (
             <form

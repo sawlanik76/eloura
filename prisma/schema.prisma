@@ -25,6 +25,7 @@ model User {
   name                 String               @default("Valued Patron")
   email                String?              @unique
   phone                String?              @unique
+  passwordHash         String?
   role                 String               @default("customer") // customer | staff | owner
   rbacRoleId           String?
   rbacRole             Role?                @relation(fields: [rbacRoleId], references: [id], onDelete: SetNull)

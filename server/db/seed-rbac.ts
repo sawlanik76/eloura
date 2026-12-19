@@ -1,5 +1,6 @@
 import { prisma } from './prisma.ts';
 import { STARTER_ROLES, ALL_PERMISSION_KEYS } from '../../shared/permissions.ts';
+import { hashPassword } from '../utils/password.ts';
 
 export async function seedRbacRoles() {
   const roleBySlug = new Map<string, string>();
@@ -48,6 +49,22 @@ export async function seedRbacRoles() {
     await prisma.user.updateMany({
       where: { role: 'staff', rbacRoleId: null },
       data: { rbacRoleId: managerRoleId },
+    });
+  }
+
+  // Ensure seeded Owner & Staff accounts have initial scrypt password hashes if not yet set
+  const ownerUser = await prisma.user.findUnique({ where: { email: 'owner@eloura.in' } });
+  if (ownerUser && !ownerUser.passwordHash) {
+    await prisma.user.update({
+      where: { id: ownerUser.id },
+      data: { passwordHash: hashPassword(process.env.INITIAL_OWNER_PASSWORD || 'Owner@Eloura2026!') },
+    });
+  }
+  const staffUser = await prisma.user.findUnique({ where: { email: 'staff@eloura.in' } });
+  if (staffUser && !staffUser.passwordHash) {
+    await prisma.user.update({
+      where: { id: staffUser.id },
+      data: { passwordHash: hashPassword(process.env.INITIAL_STAFF_PASSWORD || 'Staff@Eloura2026!') },
     });
   }
 }

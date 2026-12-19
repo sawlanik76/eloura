@@ -21,6 +21,7 @@ import {
   verifyTotpCode,
 } from '../utils/totp.ts';
 import { getTurnstilePublicConfig, verifyTurnstileToken } from '../utils/turnstile.ts';
+import { hashPassword, verifyPassword } from '../utils/password.ts';
 
 const router = Router();
 
@@ -141,7 +142,10 @@ router.post('/send-otp', otpLimiter, validateBody(sendOtpSchema), async (req, re
       { code }
     );
 
-    const isMockChannel = !process.env.WHATSAPP_API_TOKEN && !process.env.SMTP_HOST;
+    const isMockChannel =
+      norm.type === 'email'
+        ? !process.env.RESEND_API_KEY && !process.env.SMTP_HOST
+        : !process.env.WHATSAPP_API_TOKEN;
     res.json({
       sent: true,
       identifier: norm.value,
@@ -216,6 +220,10 @@ router.post('/verify-otp', otpLimiter, validateBody(verifyOtpSchema), async (req
       });
     }
 
+    if (!user.isActive) {
+      throw new AppError(403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended. Please contact the store owner.');
+    }
+
     if (user.mfaEnabled && user.mfaSecret) {
       const mfaChallengeToken = jwt.sign(
         { userId: user.id, purpose: 'mfa_login' },
@@ -236,6 +244,129 @@ router.post('/verify-otp', otpLimiter, validateBody(verifyOtpSchema), async (req
     next(err);
   }
 });
+
+router.post(
+  '/register',
+  otpLimiter,
+  validateBody(
+    z.object({
+      name: z.string().trim().min(2).max(80),
+      email: z.string().trim().email(),
+      password: z.string().min(8).max(128),
+      phone: z.string().trim().min(8).max(20).optional().or(z.literal('')),
+      turnstileToken: z.string().optional(),
+    })
+  ),
+  async (req, res, next) => {
+    try {
+      await verifyTurnstileToken(req.body.turnstileToken, req.ip);
+
+      const email = req.body.email.toLowerCase();
+      const existing = await prisma.user.findUnique({ where: { email } });
+      if (existing) {
+        throw new AppError(409, 'EMAIL_EXISTS', 'An account with this email already exists. Please sign in.');
+      }
+
+      const cleanPhone = req.body.phone ? req.body.phone.trim() : null;
+      if (cleanPhone) {
+        const phoneExists = await prisma.user.findUnique({ where: { phone: cleanPhone } });
+        if (phoneExists) {
+          throw new AppError(409, 'PHONE_EXISTS', 'An account with this phone number already exists.');
+        }
+      }
+
+      const user = await prisma.user.create({
+        data: {
+          name: req.body.name,
+          email,
+          phone: cleanPhone,
+          passwordHash: hashPassword(req.body.password),
+          role: 'customer',
+          loyaltyPoints: 50,
+          segment: 'new',
+        },
+      });
+      await prisma.loyaltyTransaction.create({
+        data: {
+          userId: user.id,
+          pointsDelta: 50,
+          reason: 'Welcome Bonus on joining Eloura',
+        },
+      });
+
+      const safeUser = await issueUserLoginSession(req, res, user);
+      res.status(201).json({ mfaRequired: false, user: safeUser });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  '/login-password',
+  otpLimiter,
+  validateBody(
+    z.object({
+      email: z.string().trim().email(),
+      password: z.string().min(1).max(128),
+      turnstileToken: z.string().optional(),
+    })
+  ),
+  async (req, res, next) => {
+    try {
+      await verifyTurnstileToken(req.body.turnstileToken, req.ip);
+
+      const email = req.body.email.toLowerCase();
+      const user = await prisma.user.findUnique({ where: { email } });
+      if (!user || !verifyPassword(req.body.password, user.passwordHash)) {
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
+      }
+      if (!user.isActive) {
+        throw new AppError(403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended. Please contact the store owner.');
+      }
+
+      if (user.mfaEnabled && user.mfaSecret) {
+        const mfaChallengeToken = jwt.sign(
+          { userId: user.id, purpose: 'mfa_login' },
+          getJwtSecret(),
+          { expiresIn: '5m' }
+        );
+        res.json({
+          mfaRequired: true,
+          mfaChallengeToken,
+          userPreview: { name: user.name, role: user.role },
+        });
+        return;
+      }
+
+      const safeUser = await issueUserLoginSession(req, res, user);
+      res.json({
+        mfaRequired: false,
+        mfaSetupRecommended: ['owner', 'staff'].includes(user.role) && !user.mfaEnabled,
+        user: safeUser,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  '/set-password',
+  requireAuth,
+  validateBody(z.object({ password: z.string().min(8).max(128) })),
+  async (req, res, next) => {
+    try {
+      await prisma.user.update({
+        where: { id: req.user!.id },
+        data: { passwordHash: hashPassword(req.body.password) },
+      });
+      res.json({ updated: true });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 router.post(
   '/verify-mfa',

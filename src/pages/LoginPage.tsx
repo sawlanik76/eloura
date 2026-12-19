@@ -1,75 +1,118 @@
-import { useCallback, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest, ApiError } from '../lib/api';
 import { useStore } from '../context/StoreContext';
 import { TurnstileWidget } from '../components/TurnstileWidget';
 
+type AuthMode = 'otp' | 'password' | 'signup';
+type StepState = 'identify' | 'otp' | 'mfa' | 'done';
+
+const YARN_PROGRESS: Record<StepState, number> = {
+  identify: 0.94,
+  otp: 0.56,
+  mfa: 0.25,
+  done: 0,
+};
+
 export function LoginPage() {
-  const { refreshUser, refreshCart, refreshWishlist, notify } = useStore();
+  const { cart, refreshUser, refreshCart, refreshWishlist, notify } = useStore();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<'identifier' | 'otp' | 'mfa'>('identifier');
+  const [mode, setMode] = useState<AuthMode>('otp');
+  const [step, setStep] = useState<StepState>('identify');
+
+  // Shared / OTP state
   const [identifier, setIdentifier] = useState('');
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [mfaCode, setMfaCode] = useState('');
-  const [mfaChallengeToken, setMfaChallengeToken] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [otpShake, setOtpShake] = useState(false);
+  const [resendTimer, setResendTimer] = useState(0);
   const [devHint, setDevHint] = useState<string | null>(null);
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  // Password / Signup state
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+
+  // MFA state
+  const [mfaChallengeToken, setMfaChallengeToken] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+  const [welcomeName, setWelcomeName] = useState('');
+
+  // Cloudflare Turnstile
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const handleTurnstileToken = useCallback((tok: string) => setTurnstileToken(tok), []);
+
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleTurnstileToken = useCallback((token: string) => setTurnstileToken(token), []);
-  const handleTurnstileConfig = useCallback((enabled: boolean) => setTurnstileEnabled(enabled), []);
+  useEffect(() => {
+    if (resendTimer <= 0) return;
+    const t = setInterval(() => setResendTimer((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [resendTimer]);
 
-  const sendOtp = async (targetId?: string) => {
-    const idToUse = (targetId ?? identifier).trim();
-    if (!idToUse) return;
-    if (turnstileEnabled && !turnstileToken) {
-      notify('error', 'Please complete the Cloudflare security check before requesting an OTP.');
+  const finishLogin = async (user: { name: string; role: string }) => {
+    setWelcomeName(user.name.split(' ')[0] || 'Patron');
+    setStep('done');
+    await Promise.all([refreshUser(), refreshCart(), refreshWishlist()]);
+    notify('success', `Welcome back, ${user.name}!`);
+    setTimeout(() => {
+      if (['owner', 'staff'].includes(user.role)) {
+        navigate('/admin');
+      } else {
+        navigate('/account');
+      }
+    }, 1100);
+  };
+
+  const handleSendOtp = async (e?: FormEvent, overrideId?: string) => {
+    e?.preventDefault();
+    const target = (overrideId ?? identifier).trim();
+    if (!target) {
+      setErrorMsg('Enter a valid email or Indian mobile number.');
       return;
     }
+    setErrorMsg(null);
     setLoading(true);
     try {
       const res = await apiRequest<{ sent: boolean; identifier: string; devOtpHint?: string }>('/auth/send-otp', {
         method: 'POST',
         body: JSON.stringify({
-          identifier: idToUse,
+          identifier: target,
           ...(turnstileToken ? { turnstileToken } : {}),
         }),
       });
       setIdentifier(res.identifier);
       setDevHint(res.devOtpHint ?? null);
-      if (res.devOtpHint) setCode(res.devOtpHint);
+      if (res.devOtpHint) {
+        setOtpDigits(res.devOtpHint.split('').slice(0, 6));
+      } else {
+        setOtpDigits(['', '', '', '', '', '']);
+      }
+      setResendTimer(30);
       setStep('otp');
-      setTurnstileResetKey((k) => k + 1);
-      notify('success', `6-digit OTP sent to ${res.identifier}.`);
+      setTimeout(() => otpRefs.current[0]?.focus(), 100);
+      notify('success', `6-digit verification code sent to ${res.identifier}.`);
     } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Unable to send OTP.';
+      setErrorMsg(msg);
+      setTurnstileToken('');
       setTurnstileResetKey((k) => k + 1);
-      notify('error', err instanceof ApiError ? err.message : 'Unable to send OTP.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSendSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void sendOtp();
-  };
-
-  const finalizeLoginSuccess = async (user: { role: string; name: string }) => {
-    await Promise.all([refreshUser(), refreshCart(), refreshWishlist()]);
-    notify('success', `Welcome back, ${user.name}!`);
-    if (['owner', 'staff'].includes(user.role)) {
-      navigate('/admin');
-    } else {
-      navigate('/account');
+  const submitOtpCode = async (codeOverride?: string) => {
+    const code = (codeOverride ?? otpDigits.join('')).trim();
+    if (code.length < 6) {
+      setErrorMsg('Enter all 6 digits.');
+      return;
     }
-  };
-
-  const handleVerifySubmit = async (e: FormEvent) => {
-    e.preventDefault();
+    setErrorMsg(null);
     setLoading(true);
     try {
       const res = await apiRequest<{
@@ -78,193 +121,559 @@ export function LoginPage() {
         user?: { role: string; name: string };
       }>('/auth/verify-otp', {
         method: 'POST',
-        body: JSON.stringify({ identifier, code, ...(name.trim() ? { name: name.trim() } : {}) }),
+        body: JSON.stringify({ identifier, code }),
       });
 
       if (res.mfaRequired && res.mfaChallengeToken) {
         setMfaChallengeToken(res.mfaChallengeToken);
         setMfaCode('');
         setStep('mfa');
-        notify('info', 'Enter the 6-digit code from Google Authenticator to finish signing in.');
+        notify('info', 'Enter your 6-digit Google Authenticator code.');
         return;
       }
-
       if (res.user) {
-        await finalizeLoginSuccess(res.user);
+        await finishLogin(res.user);
       }
     } catch (err) {
-      notify('error', err instanceof ApiError ? err.message : 'Verification failed.');
+      setOtpShake(true);
+      setTimeout(() => setOtpShake(false), 450);
+      setErrorMsg(err instanceof ApiError ? err.message : 'Incorrect verification code.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleVerifyMfaSubmit = async (e: FormEvent) => {
+  const handleOtpChange = (index: number, val: string) => {
+    const digit = val.replace(/\D/g, '').slice(-1);
+    const next = [...otpDigits];
+    next[index] = digit;
+    setOtpDigits(next);
+    if (digit && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+    if (next.every((d) => d.length === 1)) {
+      void submitOtpCode(next.join(''));
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    } else if (e.key === 'Enter') {
+      void submitOtpCode();
+    }
+  };
+
+  const handleOtpPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
     e.preventDefault();
+    const next = ['', '', '', '', '', ''];
+    pasted.split('').forEach((ch, idx) => {
+      next[idx] = ch;
+    });
+    setOtpDigits(next);
+    otpRefs.current[Math.min(pasted.length, 5)]?.focus();
+    if (pasted.length === 6) {
+      void submitOtpCode(pasted);
+    }
+  };
+
+  const handlePasswordLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const res = await apiRequest<{
+        mfaRequired?: boolean;
+        mfaChallengeToken?: string;
+        user?: { role: string; name: string };
+      }>('/auth/login-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          email,
+          password,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
+      });
+      if (res.mfaRequired && res.mfaChallengeToken) {
+        setMfaChallengeToken(res.mfaChallengeToken);
+        setMfaCode('');
+        setStep('mfa');
+        notify('info', 'Enter your 6-digit Google Authenticator code.');
+        return;
+      }
+      if (res.user) {
+        await finishLogin(res.user);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : 'Sign in failed.');
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignup = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const res = await apiRequest<{ user: { role: string; name: string } }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: fullName,
+          email,
+          password,
+          ...(phone.trim() ? { phone: phone.trim() } : {}),
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
+      });
+      await finishLogin(res.user);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : 'Could not create account.');
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyMfa = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
     setLoading(true);
     try {
       const res = await apiRequest<{ user: { role: string; name: string } }>('/auth/verify-mfa', {
         method: 'POST',
         body: JSON.stringify({ mfaChallengeToken, code: mfaCode }),
       });
-      await finalizeLoginSuccess(res.user);
+      await finishLogin(res.user);
     } catch (err) {
-      notify('error', err instanceof ApiError ? err.message : 'Google Authenticator verification failed.');
+      setErrorMsg(err instanceof ApiError ? err.message : 'Invalid Google Authenticator code.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-md mx-auto w-full px-4 py-12 sm:py-16">
-      <div className="bg-surface-warm p-6 sm:p-8 rounded-md border border-outline-variant shadow-[0_8px_24px_-4px_rgba(43,43,43,0.06)] flex flex-col gap-5">
-        <div>
-          <span className="text-xs font-semibold text-primary">
-            {step === 'mfa' ? '2-Step Authenticator Check' : 'Passwordless Sign In'}
-          </span>
-          <h1 className="font-display text-[28px] font-semibold text-on-surface mt-1">
-            {step === 'identifier'
-              ? 'Sign In with OTP'
-              : step === 'otp'
-              ? 'Enter 6-Digit Code'
-              : 'Google Authenticator'}
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            {step === 'identifier'
-              ? 'Sign in using your email or Indian mobile number. Your shopping bag merges automatically.'
-              : step === 'otp'
-              ? `Verification code sent to ${identifier}`
-              : 'Open Google Authenticator and enter your current 6-digit security code.'}
-          </p>
+    <div className="min-h-[calc(100vh-120px)] grid grid-cols-1 lg:grid-cols-12 bg-[#fffdfa]">
+      {/* Left: Maroon Knitted Panel + Animated Golden Yarn Thread */}
+      <aside
+        className="lg:col-span-5 relative overflow-hidden text-[#fbeee6] px-6 py-8 sm:px-12 sm:py-12 flex flex-col justify-between"
+        style={{
+          backgroundColor: '#6d1a28',
+          backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='22'><path d='M2 3 L9 17 L16 3' fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/></svg>"), radial-gradient(120% 90% at 20% 0%, #8a2638 0%, #5a1421 70%)`,
+        }}
+      >
+        <svg
+          className="hidden lg:block absolute inset-0 w-full h-full pointer-events-none z-[1]"
+          viewBox="0 0 600 900"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            pathLength={1}
+            d="M-20 140 C 200 60, 260 260, 120 330 S 80 520, 330 560 S 540 700, 330 780 S 120 860, 620 880"
+            fill="none"
+            stroke="#c9a15a"
+            strokeWidth="3"
+            strokeLinecap="round"
+            style={{
+              strokeDasharray: 1,
+              strokeDashoffset: YARN_PROGRESS[step],
+              transition: 'stroke-dashoffset 1s cubic-bezier(.6,.05,.2,1)',
+              filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.35))',
+            }}
+          />
+        </svg>
+
+        <div className="relative z-10 flex items-center gap-3">
+          <img
+            src="/src/assets/images/eloura_brand_logo_1797405464957.jpg"
+            alt="Eloura"
+            className="w-11 h-11 rounded-full object-cover border border-white/30 bg-white shrink-0"
+          />
+          <div>
+            <div className="font-display text-[26px] font-semibold leading-none">Eloura</div>
+            <div className="text-[12px] opacity-80 mt-1">Made by Mother · Handmade &amp; Academy</div>
+          </div>
         </div>
 
-        {step === 'identifier' && (
-          <form onSubmit={handleSendSubmit} className="flex flex-col gap-4">
-            <input
-              type="text"
-              required
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="Email or Mobile (+919876543210)"
-              className="min-h-[48px] px-4 rounded-md bg-surface border border-outline-variant text-sm"
-            />
-            <TurnstileWidget
-              onTokenChange={handleTurnstileToken}
-              onConfigLoaded={handleTurnstileConfig}
-              resetTrigger={turnstileResetKey}
-            />
-            <button
-              type="submit"
-              disabled={loading || (turnstileEnabled && !turnstileToken)}
-              className="min-h-[48px] rounded-md bg-primary text-on-primary font-label text-sm font-semibold hover:opacity-95 disabled:opacity-50"
-            >
-              {loading ? 'Sending OTP...' : 'Send Verification OTP'}
-            </button>
-          </form>
-        )}
+        <div className="relative z-10 hidden lg:flex flex-col gap-4 my-8">
+          <h2 className="font-display text-[38px] leading-[1.15] font-medium max-w-[11em]">
+            Every piece starts as a single thread.
+          </h2>
+          <p className="text-[15px] opacity-85 max-w-[28em] leading-relaxed">
+            Sign in to keep your bag, track your order, earn loyalty points, and manage your Eloura account securely.
+          </p>
 
-        {step === 'otp' && (
-          <form onSubmit={handleVerifySubmit} className="flex flex-col gap-4">
-            {devHint && (
-              <div className="p-3 rounded-sm bg-secondary-container border border-outline-variant text-xs text-on-secondary-container">
-                Demo OTP (mock SMS/email adapter): <strong className="font-mono text-sm text-primary">{devHint}</strong>
-              </div>
-            )}
-            <input
-              type="text"
-              required
-              maxLength={6}
-              inputMode="numeric"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="6-digit OTP"
-              className="min-h-[48px] px-4 rounded-md bg-surface border border-outline-variant text-base font-mono tracking-widest text-center"
-            />
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your Name (if new patron)"
-              className="min-h-[44px] px-4 rounded-md bg-surface border border-outline-variant text-sm"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="min-h-[48px] rounded-md bg-primary text-on-primary font-label text-sm font-semibold hover:opacity-95 disabled:opacity-50"
-            >
-              {loading ? 'Verifying...' : 'Verify & Continue'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setStep('identifier')}
-              className="text-xs text-on-surface-variant hover:underline"
-            >
-              Use another email or mobile number
-            </button>
-          </form>
-        )}
-
-        {step === 'mfa' && (
-          <form onSubmit={handleVerifyMfaSubmit} className="flex flex-col gap-4">
-            <div className="p-3 rounded-sm bg-surface border border-outline-variant flex items-center gap-2.5 text-xs text-on-surface-variant">
-              <span className="material-symbols-outlined text-[20px] text-primary shrink-0">phonelink_lock</span>
-              <span>Google Authenticator MFA is enabled on <strong>{identifier}</strong>.</span>
+          {cart && cart.items.length > 0 && (
+            <div className="mt-4 bg-[#fff8f0]/10 backdrop-blur-md border border-white/20 rounded-xl p-4 max-w-[360px]">
+              <p className="font-semibold text-[14px] mb-2">Your bag is waiting</p>
+              <ul className="text-[13px] opacity-90 flex flex-col gap-1.5">
+                {cart.items.slice(0, 3).map((item) => (
+                  <li key={item.id} className="flex justify-between gap-3">
+                    <span className="truncate">{item.name} × {item.quantity}</span>
+                    <span className="font-semibold tabular-nums shrink-0">
+                      ₹{item.lineTotalInr.toLocaleString('en-IN')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <input
-              type="text"
-              required
-              autoFocus
-              maxLength={6}
-              inputMode="numeric"
-              value={mfaCode}
-              onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="000000"
-              className="min-h-[52px] px-4 rounded-md bg-surface border border-outline-variant text-lg font-mono tracking-[0.35em] text-center"
-            />
-            <button
-              type="submit"
-              disabled={loading || mfaCode.length !== 6}
-              className="min-h-[48px] rounded-md bg-primary text-on-primary font-label text-sm font-semibold hover:opacity-95 disabled:opacity-50"
-            >
-              {loading ? 'Verifying Authenticator...' : 'Verify Google Authenticator'}
-            </button>
+          )}
+        </div>
+
+        <div className="relative z-10 hidden lg:block text-[12px] opacity-70">
+          Shahganj, Agra • Pure Himalayan Wool
+        </div>
+      </aside>
+
+      {/* Right: Auth Card */}
+      <main className="lg:col-span-7 flex items-center justify-center px-5 py-10 sm:px-10">
+        <div className="w-full max-w-[440px]">
+          {(step === 'otp' || step === 'mfa') && (
             <button
               type="button"
               onClick={() => {
-                setStep('identifier');
-                setMfaChallengeToken('');
-                setMfaCode('');
+                setErrorMsg(null);
+                setStep('identify');
               }}
-              className="text-xs text-on-surface-variant hover:underline"
+              className="text-sm text-[#7b6a6c] hover:text-[#7a1f2e] mb-4 inline-flex items-center gap-1 cursor-pointer"
             >
-              Start over
+              ← Back
             </button>
-          </form>
-        )}
+          )}
 
-        {step === 'identifier' && (
-          <div className="border-t border-outline-variant pt-4 flex flex-col gap-2">
-            <span className="text-xs font-semibold text-on-surface-variant">Quick Demo Accounts (Real OTP Flow):</span>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: 'Customer (Ananya)', id: 'ananya.sharma@example.com' },
-                { label: 'Owner Admin', id: 'owner@eloura.in' },
-                { label: 'Staff Admin', id: 'staff@eloura.in' },
-              ].map((demo) => (
-                <button
-                  key={demo.id}
-                  type="button"
-                  disabled={loading || (turnstileEnabled && !turnstileToken)}
-                  onClick={() => void sendOtp(demo.id)}
-                  className="px-3 py-1.5 rounded-sm bg-secondary text-on-secondary text-xs font-semibold hover:bg-surface-container-high disabled:opacity-50"
-                >
-                  {demo.label}
-                </button>
-              ))}
+          {step === 'identify' && (
+            <div>
+              <h1 className="font-display text-[32px] sm:text-[38px] font-semibold text-[#2a1a1d] leading-tight">
+                {mode === 'signup' ? 'Create your account' : 'Welcome to Eloura'}
+              </h1>
+              <p className="text-[#7b6a6c] text-[15px] mt-2 mb-5">
+                {mode === 'otp'
+                  ? 'Sign in or register with your email or mobile number. Your bag moves with you.'
+                  : mode === 'password'
+                    ? 'Sign in using your registered email & password.'
+                    : 'Join Eloura & get 50 welcome loyalty points on your first handmade order.'}
+              </p>
+
+              {/* Auth Mode Tabs */}
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#f6efe6] border border-[#e6dccf] mb-6">
+                {[
+                  { id: 'otp' as const, label: 'Email / Phone OTP' },
+                  { id: 'password' as const, label: 'Password' },
+                  { id: 'signup' as const, label: 'Sign Up' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setMode(tab.id);
+                      setErrorMsg(null);
+                    }}
+                    className={`py-2 px-2 rounded-lg text-[12px] sm:text-[13px] font-semibold transition cursor-pointer ${
+                      mode === tab.id
+                        ? 'bg-[#7a1f2e] text-white shadow-xs'
+                        : 'text-[#2a1a1d] hover:bg-white/60'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {mode === 'otp' && (
+                <form onSubmit={(e) => void handleSendOtp(e)} className="flex flex-col gap-4">
+                  <div>
+                    <label htmlFor="otp-ident" className="block text-[13px] font-semibold text-[#2a1a1d] mb-2">
+                      Email or mobile number
+                    </label>
+                    <input
+                      id="otp-ident"
+                      type="text"
+                      required
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder="you@example.com or +91 98765 43210"
+                      className="w-full h-[54px] px-4 rounded-xl border-[1.5px] border-[#e6dccf] bg-[#f6efe6] text-[#2a1a1d] focus:outline-none focus:border-[#7a1f2e] focus:bg-[#fffdfa]"
+                    />
+                  </div>
+
+                  <TurnstileWidget onTokenChange={handleTurnstileToken} resetTrigger={turnstileResetKey} />
+
+                  {errorMsg && <p className="text-[13px] text-[#b3261e] font-medium">{errorMsg}</p>}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-[54px] rounded-xl bg-[#7a1f2e] hover:bg-[#561521] text-white font-semibold text-[15px] shadow-md transition disabled:opacity-60 cursor-pointer"
+                  >
+                    {loading ? 'Sending verification code...' : 'Send verification code'}
+                  </button>
+
+                  <div className="mt-4 pt-4 border-t border-[#e6dccf]">
+                    <p className="text-[12px] text-[#7b6a6c] mb-2">Quick demo accounts (real OTP flow):</p>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { label: 'Customer (Ananya)', id: 'ananya.sharma@example.com' },
+                        { label: 'Owner Admin', id: 'owner@eloura.in' },
+                        { label: 'Staff Admin', id: 'staff@eloura.in' },
+                      ].map((demo) => (
+                        <button
+                          key={demo.id}
+                          type="button"
+                          onClick={() => {
+                            setIdentifier(demo.id);
+                            void handleSendOtp(undefined, demo.id);
+                          }}
+                          className="px-3.5 py-1.5 rounded-full border border-[#e6dccf] bg-[#f6efe6] text-[12px] font-medium text-[#2a1a1d] hover:border-[#7a1f2e] cursor-pointer"
+                        >
+                          {demo.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </form>
+              )}
+
+              {mode === 'password' && (
+                <form onSubmit={handlePasswordLogin} className="flex flex-col gap-4">
+                  <div>
+                    <label htmlFor="pw-email" className="block text-[13px] font-semibold text-[#2a1a1d] mb-1.5">
+                      Email address
+                    </label>
+                    <input
+                      id="pw-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full h-[52px] px-4 rounded-xl border-[1.5px] border-[#e6dccf] bg-[#f6efe6] text-[#2a1a1d] focus:outline-none focus:border-[#7a1f2e] focus:bg-[#fffdfa]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="pw-pass" className="block text-[13px] font-semibold text-[#2a1a1d] mb-1.5">
+                      Password
+                    </label>
+                    <input
+                      id="pw-pass"
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className="w-full h-[52px] px-4 rounded-xl border-[1.5px] border-[#e6dccf] bg-[#f6efe6] text-[#2a1a1d] focus:outline-none focus:border-[#7a1f2e] focus:bg-[#fffdfa]"
+                    />
+                  </div>
+
+                  <TurnstileWidget onTokenChange={handleTurnstileToken} resetTrigger={turnstileResetKey} />
+
+                  {errorMsg && <p className="text-[13px] text-[#b3261e] font-medium">{errorMsg}</p>}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-[54px] rounded-xl bg-[#7a1f2e] hover:bg-[#561521] text-white font-semibold text-[15px] shadow-md transition disabled:opacity-60 cursor-pointer"
+                  >
+                    {loading ? 'Signing in...' : 'Sign In with Password'}
+                  </button>
+                </form>
+              )}
+
+              {mode === 'signup' && (
+                <form onSubmit={handleSignup} className="flex flex-col gap-3.5">
+                  <div>
+                    <label htmlFor="su-name" className="block text-[13px] font-semibold text-[#2a1a1d] mb-1">
+                      Full name
+                    </label>
+                    <input
+                      id="su-name"
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Ananya Sharma"
+                      className="w-full h-[50px] px-4 rounded-xl border-[1.5px] border-[#e6dccf] bg-[#f6efe6] text-[#2a1a1d] focus:outline-none focus:border-[#7a1f2e] focus:bg-[#fffdfa]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="su-email" className="block text-[13px] font-semibold text-[#2a1a1d] mb-1">
+                      Email address
+                    </label>
+                    <input
+                      id="su-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full h-[50px] px-4 rounded-xl border-[1.5px] border-[#e6dccf] bg-[#f6efe6] text-[#2a1a1d] focus:outline-none focus:border-[#7a1f2e] focus:bg-[#fffdfa]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="su-phone" className="block text-[13px] font-semibold text-[#2a1a1d] mb-1">
+                      Mobile number (optional)
+                    </label>
+                    <input
+                      id="su-phone"
+                      type="text"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="w-full h-[50px] px-4 rounded-xl border-[1.5px] border-[#e6dccf] bg-[#f6efe6] text-[#2a1a1d] focus:outline-none focus:border-[#7a1f2e] focus:bg-[#fffdfa]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="su-pass" className="block text-[13px] font-semibold text-[#2a1a1d] mb-1">
+                      Create password (min 8 characters)
+                    </label>
+                    <input
+                      id="su-pass"
+                      type="password"
+                      required
+                      minLength={8}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="At least 8 characters"
+                      className="w-full h-[50px] px-4 rounded-xl border-[1.5px] border-[#e6dccf] bg-[#f6efe6] text-[#2a1a1d] focus:outline-none focus:border-[#7a1f2e] focus:bg-[#fffdfa]"
+                    />
+                  </div>
+
+                  <TurnstileWidget onTokenChange={handleTurnstileToken} resetTrigger={turnstileResetKey} />
+
+                  {errorMsg && <p className="text-[13px] text-[#b3261e] font-medium">{errorMsg}</p>}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-[54px] rounded-xl bg-[#7a1f2e] hover:bg-[#561521] text-white font-semibold text-[15px] shadow-md transition disabled:opacity-60 cursor-pointer"
+                  >
+                    {loading ? 'Creating account...' : 'Create account and continue'}
+                  </button>
+                </form>
+              )}
+
+              <p className="text-[12px] text-[#7b6a6c] mt-5 leading-relaxed">
+                By continuing you agree to our{' '}
+                <Link to="/about" className="text-[#7a1f2e] underline">
+                  Terms
+                </Link>{' '}
+                and{' '}
+                <Link to="/contact" className="text-[#7a1f2e] underline">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+
+          {step === 'otp' && (
+            <div>
+              <h1 className="font-display text-[34px] font-semibold text-[#2a1a1d]">Enter your code</h1>
+              <p className="text-[#7b6a6c] text-[15px] mt-1.5 mb-5">
+                We sent a 6-digit code to <strong className="text-[#2a1a1d]">{identifier}</strong>.
+              </p>
+
+              {devHint && (
+                <div className="mb-4 p-3 rounded-xl bg-[#f6efe6] border border-[#e6dccf] text-xs text-[#2a1a1d]">
+                  Mock OTP (SMS/Dev): <strong className="font-mono text-sm text-[#7a1f2e]">{devHint}</strong>
+                </div>
+              )}
+
+              <label className="block text-[13px] font-semibold text-[#2a1a1d] mb-2">6-digit code</label>
+              <div className={`grid grid-cols-6 gap-2 sm:gap-2.5 mb-3 ${otpShake ? 'animate-pulse' : ''}`}>
+                {otpDigits.map((digit, i) => (
+                  <input
+                    key={i}
+                    ref={(el) => {
+                      otpRefs.current[i] = el;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    aria-label={`Digit ${i + 1}`}
+                    onChange={(e) => handleOtpChange(i, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(i, e)}
+                    onPaste={handleOtpPaste}
+                    className={`h-[58px] text-center font-display text-[24px] font-semibold rounded-xl border-[1.5px] transition ${
+                      digit ? 'border-[#7a1f2e] bg-[#fffdfa]' : 'border-[#e6dccf] bg-[#f6efe6]'
+                    } focus:outline-none focus:border-[#7a1f2e]`}
+                  />
+                ))}
+              </div>
+
+              {errorMsg && <p className="text-[13px] text-[#b3261e] font-medium mb-3">{errorMsg}</p>}
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void submitOtpCode()}
+                className="w-full h-[54px] rounded-xl bg-[#7a1f2e] hover:bg-[#561521] text-white font-semibold text-[15px] shadow-md transition disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? 'Verifying...' : 'Verify and continue'}
+              </button>
+
+              <div className="mt-4 flex items-center justify-between text-[13px] text-[#7b6a6c]">
+                <span>{resendTimer > 0 ? `Resend available in 0:${String(resendTimer).padStart(2, '0')}` : "Didn't get it?"}</span>
+                <button
+                  type="button"
+                  disabled={resendTimer > 0 || loading}
+                  onClick={() => void handleSendOtp()}
+                  className="text-[#7a1f2e] font-semibold underline disabled:text-[#7b6a6c] disabled:no-underline cursor-pointer"
+                >
+                  Resend code
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 'mfa' && (
+            <form onSubmit={handleVerifyMfa} className="flex flex-col gap-4">
+              <h1 className="font-display text-[32px] font-semibold text-[#2a1a1d]">Google Authenticator</h1>
+              <p className="text-[#7b6a6c] text-[14px]">
+                Two-factor authentication is enabled on this account. Enter the 6-digit code from Google Authenticator.
+              </p>
+              <input
+                type="text"
+                required
+                inputMode="numeric"
+                maxLength={6}
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="000000"
+                className="w-full h-[58px] px-4 rounded-xl border-[1.5px] border-[#e6dccf] bg-[#f6efe6] font-mono text-[24px] tracking-[0.35em] text-center focus:outline-none focus:border-[#7a1f2e] focus:bg-[#fffdfa]"
+              />
+              {errorMsg && <p className="text-[13px] text-[#b3261e] font-medium">{errorMsg}</p>}
+              <button
+                type="submit"
+                disabled={loading || mfaCode.length !== 6}
+                className="w-full h-[54px] rounded-xl bg-[#7a1f2e] hover:bg-[#561521] text-white font-semibold text-[15px] shadow-md transition disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? 'Verifying MFA...' : 'Verify Authenticator & Sign In'}
+              </button>
+            </form>
+          )}
+
+          {step === 'done' && (
+            <div className="text-center py-8 flex flex-col items-center gap-3">
+              <div className="w-20 h-20 rounded-full bg-[#2f7d4f]/10 border-2 border-[#2f7d4f] flex items-center justify-center text-[#2f7d4f]">
+                <span className="material-symbols-outlined text-[40px]">check</span>
+              </div>
+              <h1 className="font-display text-[34px] font-semibold text-[#2a1a1d]">Welcome, {welcomeName}</h1>
+              <p className="text-[#7b6a6c] text-[15px]">Your bag has been synced. Taking you in…</p>
+            </div>
+          )}
+        </div>
+      </main>
     </div>
   );
 }
