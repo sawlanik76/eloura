@@ -210,6 +210,7 @@ export function HomePage() {
                     <SafeImage
                       src={cat.imageUrl}
                       alt={cat.name}
+                      thumb
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                   </div>

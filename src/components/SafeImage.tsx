@@ -5,13 +5,22 @@ interface SafeImageProps {
   alt: string;
   className?: string;
   priority?: boolean;
+  thumb?: boolean;
 }
 
-export function SafeImage({ src, alt, className = '', priority = false }: SafeImageProps) {
+function resolveThumbSrc(src: string, thumb: boolean): string {
+  if (!thumb || !src) return src;
+  return src.replace(/^(\/images\/catalog\/image\d+)\.webp$/, '$1_thumb.webp');
+}
+
+export function SafeImage({ src, alt, className = '', priority = false, thumb = false }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  if (failed || !src) {
+  const effectiveSrc = !thumbFailed ? resolveThumbSrc(src, thumb) : src;
+
+  if (failed || !effectiveSrc) {
     return (
       <div
         role="img"
@@ -35,14 +44,20 @@ export function SafeImage({ src, alt, className = '', priority = false }: SafeIm
         />
       )}
       <img
-        src={src}
+        src={effectiveSrc}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
         fetchPriority={priority ? 'high' : 'auto'}
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
-        onError={() => setFailed(true)}
+        onError={() => {
+          if (thumb && !thumbFailed && effectiveSrc !== src) {
+            setThumbFailed(true);
+          } else {
+            setFailed(true);
+          }
+        }}
         className={`${className} transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
       />
     </div>

@@ -17,6 +17,7 @@ export function ProductCard({ product }: { product: Product }) {
           <SafeImage
             src={product.images[0] || ''}
             alt={product.name}
+            thumb
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
           />
         </Link>
