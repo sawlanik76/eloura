@@ -29,6 +29,7 @@ export interface ProductVariant {
   priceInr: number;
   stock: number;
   lowStockThreshold: number;
+  images?: string[];
   isActive: boolean;
 }
 

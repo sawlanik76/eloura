@@ -1074,6 +1074,10 @@ router.get('/products', async (_req, res, next) => {
       products: products.map((p) => ({
         ...p,
         images: JSON.parse(p.imagesJson) as string[],
+        variants: p.variants.map((v) => ({
+          ...v,
+          images: JSON.parse(v.imagesJson || '[]') as string[],
+        })),
       })),
     });
   } catch (err) {
@@ -1191,6 +1195,101 @@ router.delete('/products/:id', async (req, res, next) => {
     });
     await recordAudit(req.user!, 'ARCHIVE_PRODUCT', 'Product', updated.id, { name: updated.name });
     res.json({ archived: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const variantCreateSchema = z.object({
+  size: z.string().trim().min(1).max(40),
+  colorName: z.string().trim().min(1).max(60),
+  colorHex: z.string().trim().min(4).max(16).default('#7B1E2B'),
+  priceInr: z.coerce.number().int().min(50),
+  stock: z.coerce.number().int().min(0).default(10),
+  images: z.array(z.string().trim().min(1)).default([]),
+});
+
+router.post('/products/:id/variants', validateBody(variantCreateSchema), async (req, res, next) => {
+  try {
+    const product = await prisma.product.findUnique({ where: { id: String(req.params.id) } });
+    if (!product) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found.');
+
+    const sku = `EL-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const created = await prisma.productVariant.create({
+      data: {
+        productId: product.id,
+        sku,
+        size: req.body.size,
+        colorName: req.body.colorName,
+        colorHex: req.body.colorHex,
+        priceInr: req.body.priceInr,
+        stock: req.body.stock,
+        imagesJson: JSON.stringify(req.body.images),
+        isActive: true,
+      },
+    });
+
+    if (req.body.images.length > 0) {
+      const existingImages = JSON.parse(product.imagesJson) as string[];
+      const merged = Array.from(new Set([...existingImages, ...req.body.images]));
+      await prisma.product.update({
+        where: { id: product.id },
+        data: { imagesJson: JSON.stringify(merged) },
+      });
+    }
+
+    await recordAudit(req.user!, 'CREATE_VARIANT', 'ProductVariant', created.id, {
+      productId: product.id,
+      colorName: created.colorName,
+      size: created.size,
+    });
+    res.status(201).json({ variant: { ...created, images: req.body.images } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const variantUpdateSchema = z.object({
+  size: z.string().trim().min(1).max(40).optional(),
+  colorName: z.string().trim().min(1).max(60).optional(),
+  colorHex: z.string().trim().min(4).max(16).optional(),
+  priceInr: z.coerce.number().int().min(50).optional(),
+  stock: z.coerce.number().int().min(0).optional(),
+  images: z.array(z.string().trim().min(1)).optional(),
+  isActive: z.boolean().optional(),
+});
+
+router.patch('/variants/:id', validateBody(variantUpdateSchema), async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    const { images, ...rest } = req.body;
+    const updated = await prisma.productVariant.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(images !== undefined ? { imagesJson: JSON.stringify(images) } : {}),
+      },
+    });
+
+    if (images && images.length > 0) {
+      const product = await prisma.product.findUnique({ where: { id: updated.productId } });
+      if (product) {
+        const existingImages = JSON.parse(product.imagesJson) as string[];
+        const merged = Array.from(new Set([...existingImages, ...images]));
+        await prisma.product.update({
+          where: { id: product.id },
+          data: { imagesJson: JSON.stringify(merged) },
+        });
+      }
+    }
+
+    await recordAudit(req.user!, 'UPDATE_VARIANT', 'ProductVariant', updated.id, req.body);
+    res.json({
+      variant: {
+        ...updated,
+        images: JSON.parse(updated.imagesJson || '[]') as string[],
+      },
+    });
   } catch (err) {
     next(err);
   }

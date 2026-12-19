@@ -361,6 +361,7 @@ export function AdminProductsView({
   products,
   categories,
   initialShowCreate,
+  onRefreshProducts,
   onCreateProduct,
   onToggleProduct,
   onArchiveProduct,
@@ -379,7 +380,16 @@ export function AdminProductsView({
     isActive: boolean;
     images: string[];
     category: { name: string };
-    variants: Array<{ id: string; sku: string; stock: number; size: string; colorName: string }>;
+    variants: Array<{
+      id: string;
+      sku: string;
+      stock: number;
+      size: string;
+      colorName: string;
+      colorHex?: string;
+      priceInr?: number;
+      images?: string[];
+    }>;
   }>;
   categories: Array<{
     id: string;
@@ -391,6 +401,7 @@ export function AdminProductsView({
     productCount: number;
   }>;
   initialShowCreate: boolean;
+  onRefreshProducts?: () => Promise<void>;
   onCreateProduct: (payload: Record<string, unknown>) => Promise<void>;
   onToggleProduct: (id: string, payload: { isBestSeller?: boolean; isActive?: boolean }) => Promise<void>;
   onArchiveProduct: (id: string) => Promise<void>;
@@ -411,6 +422,100 @@ export function AdminProductsView({
   const [uploading, setUploading] = useState(false);
   const [catUploading, setCatUploading] = useState(false);
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [customizingProductId, setCustomizingProductId] = useState<string | null>(null);
+  const [variantBusyId, setVariantBusyId] = useState<string | null>(null);
+  const [variantEdits, setVariantEdits] = useState<
+    Record<string, { colorName: string; colorHex: string; size: string; priceInr: number; stock: number; images: string[] }>
+  >({});
+  const [newVariantForm, setNewVariantForm] = useState({
+    colorName: '',
+    colorHex: '#7B1E2B',
+    size: '4 Years',
+    priceInr: 700,
+    stock: 10,
+    images: [] as string[],
+  });
+  const customizingProduct = products.find((p) => p.id === customizingProductId) || null;
+
+  const openCustomizer = (p: (typeof products)[number]) => {
+    const initial: typeof variantEdits = {};
+    for (const v of p.variants) {
+      initial[v.id] = {
+        colorName: v.colorName,
+        colorHex: v.colorHex || '#7B1E2B',
+        size: v.size,
+        priceInr: v.priceInr ?? p.basePriceInr,
+        stock: v.stock,
+        images: v.images && v.images.length > 0 ? v.images : p.images,
+      };
+    }
+    setVariantEdits(initial);
+    setNewVariantForm({
+      colorName: '',
+      colorHex: '#7B1E2B',
+      size: '4 Years',
+      priceInr: p.basePriceInr,
+      stock: 10,
+      images: [],
+    });
+    setCustomizingProductId(p.id);
+  };
+
+  const uploadVariantImage = async (file: File | undefined, targetVariantId: string | 'new') => {
+    if (!file) return;
+    setVariantBusyId(targetVariantId);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await apiRequest<{ url: string }>('/admin/upload', { method: 'POST', body: fd });
+      if (targetVariantId === 'new') {
+        setNewVariantForm((prev) => ({ ...prev, images: [...prev.images, res.url] }));
+      } else {
+        setVariantEdits((prev) => ({
+          ...prev,
+          [targetVariantId]: {
+            ...prev[targetVariantId],
+            images: [...(prev[targetVariantId]?.images || []), res.url],
+          },
+        }));
+      }
+    } catch (err) {
+      console.error(err instanceof ApiError ? err.message : err);
+    } finally {
+      setVariantBusyId(null);
+    }
+  };
+
+  const saveVariantEdit = async (variantId: string) => {
+    const draft = variantEdits[variantId];
+    if (!draft) return;
+    setVariantBusyId(variantId);
+    try {
+      await apiRequest(`/admin/variants/${variantId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(draft),
+      });
+      if (onRefreshProducts) await onRefreshProducts();
+    } finally {
+      setVariantBusyId(null);
+    }
+  };
+
+  const addNewColorVariant = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!customizingProduct) return;
+    setVariantBusyId('new');
+    try {
+      await apiRequest(`/admin/products/${customizingProduct.id}/variants`, {
+        method: 'POST',
+        body: JSON.stringify(newVariantForm),
+      });
+      if (onRefreshProducts) await onRefreshProducts();
+      setCustomizingProductId(null);
+    } finally {
+      setVariantBusyId(null);
+    }
+  };
   const [catForm, setCatForm] = useState({
     name: '',
     description: '',
@@ -868,7 +973,14 @@ export function AdminProductsView({
                     </div>
                   </td>
                   <td className="py-3 px-4 text-right">
-                    <div className="inline-flex gap-1.5">
+                    <div className="inline-flex flex-wrap justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openCustomizer(p)}
+                        className="px-2.5 py-1.5 rounded-sm bg-primary/10 text-primary border border-primary/25 text-[11px] font-semibold hover:bg-primary hover:text-on-primary cursor-pointer"
+                      >
+                        Colors &amp; Photos
+                      </button>
                       <button
                         type="button"
                         onClick={() => void onToggleProduct(p.id, { isBestSeller: !p.isBestSeller })}
@@ -901,6 +1013,219 @@ export function AdminProductsView({
           </tbody>
         </table>
       </div>
+
+      {/* Colors & Photos Customization Modal */}
+      {customizingProduct && (
+        <div className="fixed inset-0 z-50 bg-charcoal/55 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-surface rounded-lg border border-outline-variant w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 flex flex-col gap-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-3">
+              <div>
+                <h2 className="font-headline text-[20px] font-semibold text-on-surface">
+                  Customize Colors &amp; Photos: {customizingProduct.name}
+                </h2>
+                <p className="text-[12px] text-on-surface-variant">
+                  Assign dedicated photos to each color variant. Clicking a color on the storefront automatically opens its photos.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCustomizingProductId(null)}
+                className="px-3 py-1.5 rounded border border-outline-variant text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            {/* Existing Variants */}
+            <div className="flex flex-col gap-3">
+              {customizingProduct.variants.map((v) => {
+                const draft = variantEdits[v.id];
+                if (!draft) return null;
+                return (
+                  <div key={v.id} className="bg-surface-warm rounded-md border border-outline-variant p-4 flex flex-col gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end">
+                      <div className="col-span-2 sm:col-span-2">
+                        <label className="text-[11px] font-semibold text-on-surface-variant">Color Name</label>
+                        <input
+                          value={draft.colorName}
+                          onChange={(e) =>
+                            setVariantEdits((prev) => ({
+                              ...prev,
+                              [v.id]: { ...draft, colorName: e.target.value },
+                            }))
+                          }
+                          className="mt-0.5 w-full px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-semibold text-on-surface-variant">Swatch</label>
+                        <input
+                          type="color"
+                          value={draft.colorHex}
+                          onChange={(e) =>
+                            setVariantEdits((prev) => ({
+                              ...prev,
+                              [v.id]: { ...draft, colorHex: e.target.value },
+                            }))
+                          }
+                          className="mt-0.5 w-full h-[32px] rounded border border-outline-variant bg-surface cursor-pointer"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-semibold text-on-surface-variant">Size</label>
+                        <input
+                          value={draft.size}
+                          onChange={(e) =>
+                            setVariantEdits((prev) => ({
+                              ...prev,
+                              [v.id]: { ...draft, size: e.target.value },
+                            }))
+                          }
+                          className="mt-0.5 w-full px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-semibold text-on-surface-variant">Price (₹)</label>
+                        <input
+                          type="number"
+                          value={draft.priceInr}
+                          onChange={(e) =>
+                            setVariantEdits((prev) => ({
+                              ...prev,
+                              [v.id]: { ...draft, priceInr: Number(e.target.value) || 0 },
+                            }))
+                          }
+                          className="mt-0.5 w-full px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-semibold text-on-surface-variant">Stock</label>
+                        <input
+                          type="number"
+                          value={draft.stock}
+                          onChange={(e) =>
+                            setVariantEdits((prev) => ({
+                              ...prev,
+                              [v.id]: { ...draft, stock: Number(e.target.value) || 0 },
+                            }))
+                          }
+                          className="mt-0.5 w-full px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {draft.images.map((img, idx) => (
+                        <div key={`${img}-${idx}`} className="relative w-14 h-16 rounded border border-outline-variant overflow-hidden bg-surface">
+                          <img src={img} alt={draft.colorName} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setVariantEdits((prev) => ({
+                                ...prev,
+                                [v.id]: {
+                                  ...draft,
+                                  images: draft.images.filter((_, i) => i !== idx),
+                                },
+                              }))
+                            }
+                            className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-charcoal/80 text-white text-[10px] flex items-center justify-center"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      <label className="w-14 h-16 rounded border border-dashed border-primary/50 bg-surface flex flex-col items-center justify-center text-[10px] font-semibold text-primary cursor-pointer hover:bg-primary/5">
+                        <span>{variantBusyId === v.id ? '...' : '+ Photo'}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => void uploadVariantImage(e.target.files?.[0], v.id)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={variantBusyId === v.id}
+                        onClick={() => void saveVariantEdit(v.id)}
+                        className="ml-auto px-3.5 py-2 rounded bg-primary text-on-primary text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {variantBusyId === v.id ? 'Saving...' : 'Save Variant'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Add New Color Variant */}
+            <form onSubmit={addNewColorVariant} className="bg-surface border border-outline-variant rounded-md p-4 flex flex-col gap-3">
+              <div className="text-xs font-semibold text-primary uppercase tracking-wider">
+                + Add New Color Variant
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <input
+                  required
+                  placeholder="Color Name (e.g. Maroon)"
+                  value={newVariantForm.colorName}
+                  onChange={(e) => setNewVariantForm({ ...newVariantForm, colorName: e.target.value })}
+                  className="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded border border-outline-variant text-xs"
+                />
+                <input
+                  type="color"
+                  value={newVariantForm.colorHex}
+                  onChange={(e) => setNewVariantForm({ ...newVariantForm, colorHex: e.target.value })}
+                  className="w-full h-[34px] rounded border border-outline-variant cursor-pointer"
+                />
+                <input
+                  required
+                  placeholder="Size (e.g. 4 Years)"
+                  value={newVariantForm.size}
+                  onChange={(e) => setNewVariantForm({ ...newVariantForm, size: e.target.value })}
+                  className="px-2.5 py-1.5 rounded border border-outline-variant text-xs"
+                />
+                <input
+                  type="number"
+                  required
+                  placeholder="Price ₹"
+                  value={newVariantForm.priceInr}
+                  onChange={(e) => setNewVariantForm({ ...newVariantForm, priceInr: Number(e.target.value) || 0 })}
+                  className="px-2.5 py-1.5 rounded border border-outline-variant text-xs"
+                />
+                <input
+                  type="number"
+                  required
+                  placeholder="Stock"
+                  value={newVariantForm.stock}
+                  onChange={(e) => setNewVariantForm({ ...newVariantForm, stock: Number(e.target.value) || 0 })}
+                  className="px-2.5 py-1.5 rounded border border-outline-variant text-xs"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {newVariantForm.images.map((img, idx) => (
+                  <img key={idx} src={img} alt="New variant" className="w-12 h-14 rounded object-cover border border-outline-variant" />
+                ))}
+                <label className="px-3 py-1.5 rounded border border-dashed border-primary text-xs font-semibold text-primary cursor-pointer">
+                  {variantBusyId === 'new' ? 'Uploading...' : '+ Upload Color Photo'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => void uploadVariantImage(e.target.files?.[0], 'new')}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={variantBusyId === 'new'}
+                  className="ml-auto px-4 py-2 rounded bg-primary text-on-primary text-xs font-semibold cursor-pointer"
+                >
+                  Add Color Variant
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
         </>
       )}
     </main>

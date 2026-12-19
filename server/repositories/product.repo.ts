@@ -176,6 +176,10 @@ export const productRepo = {
         ...p,
         images: JSON.parse(p.imagesJson) as string[],
         tags: JSON.parse(p.tagsJson) as string[],
+        variants: p.variants.map((v) => ({
+          ...v,
+          images: JSON.parse(v.imagesJson || '[]') as string[],
+        })),
         totalStock: p.variants.reduce((acc, v) => acc + v.stock, 0),
         lowStockCount: p.variants.reduce((acc, v) => acc + v.stock, 0),
       })),
@@ -205,6 +209,10 @@ export const productRepo = {
       ...product,
       images: JSON.parse(product.imagesJson) as string[],
       tags: JSON.parse(product.tagsJson) as string[],
+      variants: product.variants.map((v) => ({
+        ...v,
+        images: JSON.parse(v.imagesJson || '[]') as string[],
+      })),
       totalStock: product.variants.reduce((acc, v) => acc + v.stock, 0),
     };
   },
@@ -227,6 +235,10 @@ export const productRepo = {
     return related.map((p) => ({
       ...p,
       images: JSON.parse(p.imagesJson) as string[],
+      variants: p.variants.map((v) => ({
+        ...v,
+        images: JSON.parse(v.imagesJson || '[]') as string[],
+      })),
       totalStock: p.variants.reduce((acc, v) => acc + v.stock, 0),
     }));
   },

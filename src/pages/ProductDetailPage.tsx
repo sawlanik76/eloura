@@ -139,6 +139,8 @@ export function ProductDetailPage() {
   const sizesForColor = product.variants.filter((v) =>
     selectedVariant ? v.colorName === selectedVariant.colorName : true
   );
+  const galleryImages =
+    selectedVariant?.images && selectedVariant.images.length > 0 ? selectedVariant.images : product.images;
 
   return (
     <div className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 py-8 sm:py-10 flex flex-col gap-12 pb-28 lg:pb-12">
@@ -161,8 +163,8 @@ export function ProductDetailPage() {
         <div className="lg:col-span-7 flex flex-col gap-4 lg:sticky lg:top-24">
           <div className="relative aspect-[3/4] max-h-[640px] w-full rounded-md overflow-hidden bg-surface-container border border-outline-variant group">
             <SafeImage
-              src={product.images[activeImage] || product.images[0] || ''}
-              alt={product.name}
+              src={galleryImages[activeImage] || galleryImages[0] || ''}
+              alt={`${product.name} — ${selectedVariant?.colorName || ''}`}
               className="w-full h-full object-cover cursor-zoom-in"
             />
             <button
@@ -176,11 +178,11 @@ export function ProductDetailPage() {
             </button>
           </div>
 
-          {product.images.length > 1 && (
+          {galleryImages.length > 1 && (
             <div className="flex gap-3 overflow-x-auto pb-1">
-              {product.images.map((img, i) => (
+              {galleryImages.map((img, i) => (
                 <button
-                  key={i}
+                  key={`${img}-${i}`}
                   type="button"
                   onClick={() => setActiveImage(i)}
                   className={`w-20 h-24 rounded-sm overflow-hidden border-2 shrink-0 ${
@@ -237,6 +239,7 @@ export function ProductDetailPage() {
                   onClick={() => {
                     const match = product.variants.find((v) => v.colorName === c.colorName && v.stock > 0) || c;
                     setSelectedVariant(match);
+                    setActiveImage(0);
                   }}
                   className={`inline-flex items-center gap-2 px-3 py-2 min-h-[42px] rounded-md border text-xs font-semibold ${
                     selectedVariant?.colorName === c.colorName
@@ -528,7 +531,7 @@ export function ProductDetailPage() {
               <span className="material-symbols-outlined">close</span>
             </button>
             <SafeImage
-              src={product.images[activeImage] || product.images[0] || ''}
+              src={galleryImages[activeImage] || galleryImages[0] || ''}
               alt={product.name}
               className="max-h-[85vh] w-auto rounded-md object-contain"
             />

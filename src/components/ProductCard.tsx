@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import type { Product } from '../types/api';
@@ -6,7 +7,16 @@ import { SafeImage } from './SafeImage';
 export function ProductCard({ product }: { product: Product }) {
   const { wishlistIds, toggleWishlist, addToCart } = useStore();
   const isSaved = wishlistIds.has(product.id);
-  const defaultVariant = product.variants.find((v) => v.stock > 0) || product.variants[0];
+  const colors = Array.from(new Map(product.variants.map((v) => [v.colorName, v])).values());
+  const [activeColor, setActiveColor] = useState<string>(colors[0]?.colorName || '');
+  const colorVariants = product.variants.filter((v) => v.colorName === activeColor);
+  const defaultVariant =
+    colorVariants.find((v) => v.stock > 0) ||
+    colorVariants[0] ||
+    product.variants.find((v) => v.stock > 0) ||
+    product.variants[0];
+  const cardImage =
+    (defaultVariant?.images && defaultVariant.images[0]) || product.images[0] || '';
   const inStockCount = defaultVariant?.stock ?? 0;
   const lowStock = inStockCount > 0 && inStockCount <= (defaultVariant?.lowStockThreshold ?? 4);
 
@@ -15,7 +25,7 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="relative aspect-[3/4] bg-surface-container overflow-hidden group">
         <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <SafeImage
-            src={product.images[0] || ''}
+            src={cardImage}
             alt={product.name}
             thumb
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
@@ -58,6 +68,25 @@ export function ProductCard({ product }: { product: Product }) {
             {product.subtitle}
           </p>
         </Link>
+
+        {colors.length > 1 && (
+          <div className="flex items-center gap-1.5" aria-label="Available colours">
+            {colors.map((c) => (
+              <button
+                key={c.colorName}
+                type="button"
+                title={c.colorName}
+                aria-label={`Preview ${c.colorName}`}
+                onClick={() => setActiveColor(c.colorName)}
+                className={`w-5 h-5 rounded-full border-2 transition-transform ${
+                  activeColor === c.colorName ? 'border-primary scale-110' : 'border-outline/40'
+                }`}
+                style={{ backgroundColor: c.colorHex }}
+              />
+            ))}
+            <span className="text-[11px] text-on-surface-variant ml-1 truncate">{activeColor}</span>
+          </div>
+        )}
 
         <div className="flex items-center justify-between">
           <div className="flex items-baseline gap-2">

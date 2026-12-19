@@ -23,6 +23,7 @@ export interface DocProductSeed {
     colorHex: string;
     priceInr: number;
     stock: number;
+    images?: string[];
   }>;
 }
 
@@ -84,28 +85,56 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
   },
   {
     slug: 'eloura-emerald-forest-cable-sweater',
-    name: 'Emerald Forest Cable-Knit Sweater',
-    subtitle: 'Rich emerald green hand-knitted classic cable pullover',
+    name: 'Heritage Cable-Knit Kids Sweater',
+    subtitle: 'Hand-knitted classic cable pullover in Emerald Green & Warm Caramel',
     description:
-      'Dense, cozy emerald-green cable-knit sweater with braided front panels and ribbed cuffs. Verified measurements: Shoulder 11 in (27.94 cm), Chest 28 in (71.12 cm), Sleeve 14 in (35.56 cm), Length 17 in (43.18 cm).',
+      'Dense, cozy hand-knitted cable pullover available in rich Emerald Forest Green and Warm Toasted Caramel. Features braided front panels, ribbed cuffs, and soft skin-friendly wool. Emerald measurements: Shoulder 11 in, Chest 28 in, Length 17 in.',
     woolType: 'Pure Himalayan Merino',
     artisanRegion: 'Shahganj, Agra',
     categorySlug: 'sweaters',
-    basePriceInr: 700,
+    basePriceInr: 600,
     compareAtPriceInr: 999,
     gstRatePercent: 5,
-    weightGrams: 320,
+    weightGrams: 300,
     isBestSeller: true,
     isFeatured: true,
     images: [
       '/images/catalog/image28.webp',
       '/images/catalog/image39.webp',
       '/images/catalog/image13.webp',
+      '/images/catalog/image1.webp',
+      '/images/catalog/image6.webp',
+      '/images/catalog/image12.webp',
     ],
-    tags: ['kids', 'sweater', 'cable-knit', 'emerald', 'green'],
+    tags: ['kids', 'sweater', 'cable-knit', 'emerald', 'caramel', 'green'],
     variants: [
-      { sku: 'EL-EM-4Y', size: '4-5 Years', colorName: 'Emerald Green', colorHex: '#1B6B3A', priceInr: 700, stock: 15 },
-      { sku: 'EL-EM-6Y', size: '5-6 Years', colorName: 'Emerald Green', colorHex: '#1B6B3A', priceInr: 700, stock: 9 },
+      {
+        sku: 'EL-EM-4Y',
+        size: '4-5 Years',
+        colorName: 'Emerald Green',
+        colorHex: '#1B6B3A',
+        priceInr: 700,
+        stock: 15,
+        images: ['/images/catalog/image28.webp', '/images/catalog/image39.webp', '/images/catalog/image13.webp'],
+      },
+      {
+        sku: 'EL-EM-6Y',
+        size: '5-6 Years',
+        colorName: 'Emerald Green',
+        colorHex: '#1B6B3A',
+        priceInr: 700,
+        stock: 9,
+        images: ['/images/catalog/image28.webp', '/images/catalog/image39.webp', '/images/catalog/image13.webp'],
+      },
+      {
+        sku: 'EL-CH-2Y',
+        size: '2 Years',
+        colorName: 'Warm Caramel',
+        colorHex: '#A4642C',
+        priceInr: 600,
+        stock: 14,
+        images: ['/images/catalog/image1.webp', '/images/catalog/image6.webp', '/images/catalog/image12.webp'],
+      },
     ],
   },
   {
@@ -181,31 +210,6 @@ export const DOC_CATALOG_PRODUCTS: DocProductSeed[] = [
     tags: ['kids', 'striped', 'green', 'yellow', '2-years'],
     variants: [
       { sku: 'EL-ML-2Y', size: '2 Years', colorName: 'Meadow & Lemon', colorHex: '#1B8A3E', priceInr: 550, stock: 16 },
-    ],
-  },
-  {
-    slug: 'eloura-caramel-honeycomb-turtleneck',
-    name: 'Warm Caramel Honeycomb Cable Sweater',
-    subtitle: 'Textured high-neck hand-knitted pullover in toasted caramel',
-    description:
-      'Intricate diamond and honeycomb cable-knit pullover in warm toasted caramel with a snug ribbed mock-neck, ribbed cuffs, and wide ribbed hem. Sized for 2 years.',
-    woolType: 'Pure Soft Merino',
-    artisanRegion: 'Shahganj, Agra',
-    categorySlug: 'sweaters',
-    basePriceInr: 600,
-    compareAtPriceInr: 849,
-    gstRatePercent: 5,
-    weightGrams: 250,
-    isBestSeller: true,
-    isFeatured: false,
-    images: [
-      '/images/catalog/image1.webp',
-      '/images/catalog/image6.webp',
-      '/images/catalog/image12.webp',
-    ],
-    tags: ['kids', 'caramel', 'turtleneck', 'cable-knit', '2-years'],
-    variants: [
-      { sku: 'EL-CH-2Y', size: '2 Years', colorName: 'Warm Caramel', colorHex: '#A4642C', priceInr: 600, stock: 14 },
     ],
   },
   {
@@ -361,6 +365,7 @@ const LEGACY_PLACEHOLDER_SLUGS = [
   'tirthan-v-neck-heritage-vest',
   'gulmarg-cashmere-touch-muffler',
   'kinnaur-kids-booties-cap-set',
+  'eloura-caramel-honeycomb-turtleneck',
 ];
 
 export async function syncCatalogFromDocument() {
@@ -436,6 +441,7 @@ export async function syncCatalogFromDocument() {
               priceInr: v.priceInr,
               stock: v.stock,
               lowStockThreshold: 3,
+              imagesJson: JSON.stringify(v.images || item.images),
               isActive: true,
             })),
           },
@@ -462,6 +468,33 @@ export async function syncCatalogFromDocument() {
           tagsJson: JSON.stringify(item.tags),
         },
       });
+      for (const v of item.variants) {
+        const vImgs = v.images || item.images;
+        await prisma.productVariant.upsert({
+          where: { sku: v.sku },
+          update: {
+            productId: existing.id,
+            size: v.size,
+            colorName: v.colorName,
+            colorHex: v.colorHex,
+            priceInr: v.priceInr,
+            imagesJson: JSON.stringify(vImgs),
+            isActive: true,
+          },
+          create: {
+            productId: existing.id,
+            sku: v.sku,
+            size: v.size,
+            colorName: v.colorName,
+            colorHex: v.colorHex,
+            priceInr: v.priceInr,
+            stock: v.stock,
+            lowStockThreshold: 3,
+            imagesJson: JSON.stringify(vImgs),
+            isActive: true,
+          },
+        });
+      }
     }
   }
 }

@@ -124,6 +124,7 @@ model ProductVariant {
   priceInr          Int
   stock             Int         @default(10)
   lowStockThreshold Int         @default(4)
+  imagesJson        String      @default("[]")
   isActive          Boolean     @default(true)
   cartItems         CartItem[]
   orderItems        OrderItem[]

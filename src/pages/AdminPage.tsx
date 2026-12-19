@@ -1128,6 +1128,7 @@ export function AdminPage() {
             products={products}
             categories={categories}
             initialShowCreate={openCreateProductFlag}
+            onRefreshProducts={loadProducts}
             onCreateProduct={async (payload) => {
               await apiRequest('/admin/products', {
                 method: 'POST',
